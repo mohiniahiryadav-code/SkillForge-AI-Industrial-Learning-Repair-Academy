@@ -1,4 +1,7 @@
-const API_BASE = '/api';
+const RAW_API_ORIGIN = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')
+  : '';
+export const API_BASE = `${RAW_API_ORIGIN}/api`;
 
 export function getToken() {
   return localStorage.getItem('sf_token');

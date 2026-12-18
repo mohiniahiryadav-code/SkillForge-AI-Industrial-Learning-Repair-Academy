@@ -16,7 +16,7 @@ import {
   Clock,
   Send,
 } from 'lucide-react';
-import { api, getToken } from '../api/client';
+import { api, getToken, API_BASE } from '../api/client';
 
 export default function LiveTrainingLab() {
   const [activeTab, setActiveTab] = useState('lab'); // 'lab' | 'docs'
@@ -156,7 +156,7 @@ export default function LiveTrainingLab() {
     if (!selectedCamera) return '';
     if (form.useProxy) {
       const token = getToken();
-      return `/api/cameras/${selectedCamera._id}/proxy/stream?token=${encodeURIComponent(token || '')}&t=${Date.now()}`;
+      return `${API_BASE}/cameras/${selectedCamera._id}/proxy/stream?token=${encodeURIComponent(token || '')}&t=${Date.now()}`;
     }
     const ep = form.streamEndpoint.startsWith('/') ? form.streamEndpoint : `/${form.streamEndpoint}`;
     return `http://${form.ipAddress}:${form.port}${ep}`;
@@ -204,7 +204,7 @@ export default function LiveTrainingLab() {
     if (!selectedCamera) return;
     try {
       const token = getToken();
-      const resp = await fetch(`/api/cameras/${selectedCamera._id}/proxy/snapshot`, {
+      const resp = await fetch(`${API_BASE}/cameras/${selectedCamera._id}/proxy/snapshot`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!resp.ok) {
