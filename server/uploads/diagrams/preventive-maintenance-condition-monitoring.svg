@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
+      <rect width="800" height="400" fill="#F5F6F2"/>
+      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#E2E6DF" stroke-width="0.8"/>
+      </pattern>
+      <rect width="800" height="400" fill="url(#grid)"/>
+      <rect x="20" y="18" width="760" height="72" rx="10" fill="#0D302A"/>
+      <text x="38" y="46" font-family="sans-serif" font-size="18" fill="#FFFFFF" font-weight="bold">Condition Monitoring &amp; Preventive Maintenance Station</text>
+      <text x="38" y="70" font-family="monospace" font-size="12" fill="#E3B341">CATEGORY: PREVENTIVE MAINTENANCE | COMPONENT SCHEMATIC</text>
+      
+          <g>
+            <rect x="36" y="115" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="36" y="115" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="48" y="131" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">PM-VIB-01</text>
+            <text x="48" y="161" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Tri-Axial Vibration Analyzer</text>
+            <text x="48" y="181" font-family="sans-serif" font-size="10" fill="#75837B">Measures overall RMS velocity and ...</text>
+            <text x="48" y="199" font-family="monospace" font-size="9" fill="#123F36">Loc: Portable / Bearing housings</text>
+          </g>
+        
+
+          <g>
+            <rect x="281" y="115" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="281" y="115" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="293" y="131" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">PM-IR-02</text>
+            <text x="293" y="161" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Infrared Thermal Imager</text>
+            <text x="293" y="181" font-family="sans-serif" font-size="10" fill="#75837B">Identifies loose electrical lugs, ...</text>
+            <text x="293" y="199" font-family="monospace" font-size="9" fill="#123F36">Loc: Portable inspection tool</text>
+          </g>
+        
+
+          <g>
+            <rect x="526" y="115" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="526" y="115" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="538" y="131" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">PM-UGS-03</text>
+            <text x="538" y="161" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Ultrasonic Grease Gun</text>
+            <text x="538" y="181" font-family="sans-serif" font-size="10" fill="#75837B">Listens to bearing friction dB whi...</text>
+            <text x="538" y="199" font-family="monospace" font-size="9" fill="#123F36">Loc: Motor/pillow-block grease ze</text>
+          </g>
+        
+
+          <g>
+            <rect x="36" y="240" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="36" y="240" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="48" y="256" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">PM-TAG-04</text>
+            <text x="48" y="286" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Lube &amp; PM Checklist Tagging </text>
+            <text x="48" y="306" font-family="sans-serif" font-size="10" fill="#75837B">Tracks scheduled PM intervals on e...</text>
+            <text x="48" y="324" font-family="monospace" font-size="9" fill="#123F36">Loc: Machine control panel</text>
+          </g>
+        
+      <text x="36" y="382" font-family="monospace" font-size="10" fill="#75837B">SkillForge AI Technical Reference Diagram • Educational Schematic</text>
+    </svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
+      <rect width="800" height="400" fill="#F5F6F2"/>
+      <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+        <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#E2E6DF" stroke-width="0.8"/>
+      </pattern>
+      <rect width="800" height="400" fill="url(#grid)"/>
+      <rect x="20" y="18" width="760" height="72" rx="10" fill="#0D302A"/>
+      <text x="38" y="46" font-family="sans-serif" font-size="18" fill="#FFFFFF" font-weight="bold">Modular Belt Conveyor System</text>
+      <text x="38" y="70" font-family="monospace" font-size="12" fill="#E3B341">CATEGORY: CONVEYOR SYSTEMS | COMPONENT SCHEMATIC</text>
+      
+          <g>
+            <rect x="36" y="115" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="36" y="115" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="48" y="131" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">CNV-DR-01</text>
+            <text x="48" y="161" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Drive Motor &amp; Worm Gearbox</text>
+            <text x="48" y="181" font-family="sans-serif" font-size="10" fill="#75837B">Provides reduced-speed high-torque...</text>
+            <text x="48" y="199" font-family="monospace" font-size="9" fill="#123F36">Loc: Discharge (head) end of conv</text>
+          </g>
+        
+
+          <g>
+            <rect x="281" y="115" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="281" y="115" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="293" y="131" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">CNV-HP-02</text>
+            <text x="293" y="161" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Head (Drive) Pulley</text>
+            <text x="293" y="181" font-family="sans-serif" font-size="10" fill="#75837B">Transfers rotational torque to the...</text>
+            <text x="293" y="199" font-family="monospace" font-size="9" fill="#123F36">Loc: Discharge end</text>
+          </g>
+        
+
+          <g>
+            <rect x="526" y="115" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="526" y="115" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="538" y="131" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">CNV-TP-03</text>
+            <text x="538" y="161" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Tail Pulley &amp; Take-Up Tensio</text>
+            <text x="538" y="181" font-family="sans-serif" font-size="10" fill="#75837B">Redirects return belt and maintain...</text>
+            <text x="538" y="199" font-family="monospace" font-size="9" fill="#123F36">Loc: Infeed (tail) end</text>
+          </g>
+        
+
+          <g>
+            <rect x="36" y="240" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="36" y="240" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="48" y="256" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">CNV-RL-04</text>
+            <text x="48" y="286" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Carrier &amp; Return Idler Rolle</text>
+            <text x="48" y="306" font-family="sans-serif" font-size="10" fill="#75837B">Support loaded belt weight and gui...</text>
+            <text x="48" y="324" font-family="monospace" font-size="9" fill="#123F36">Loc: Spaced along conveyor bed</text>
+          </g>
+        
+
+          <g>
+            <rect x="281" y="240" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="281" y="240" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="293" y="256" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">CNV-BL-05</text>
+            <text x="293" y="286" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Conveyor Belt &amp; Mechanical S</text>
+            <text x="293" y="306" font-family="sans-serif" font-size="10" fill="#75837B">Carries product from infeed to dis...</text>
+            <text x="293" y="324" font-family="monospace" font-size="9" fill="#123F36">Loc: Continuous loop around pulle</text>
+          </g>
+        
+
+          <g>
+            <rect x="526" y="240" width="225" height="100" rx="8" fill="#FFFFFF" stroke="#123F36" stroke-width="1.5"/>
+            <rect x="526" y="240" width="225" height="24" rx="8" fill="#123F36"/>
+            <text x="538" y="256" font-family="monospace" font-size="11" fill="#E3B341" font-weight="bold">CNV-SF-06</text>
+            <text x="538" y="286" font-family="sans-serif" font-size="12" fill="#17251F" font-weight="bold">Emergency Pull-Cord &amp; Photo-</text>
+            <text x="538" y="306" font-family="sans-serif" font-size="10" fill="#75837B">Immediate E-stop actuation and pro...</text>
+            <text x="538" y="324" font-family="monospace" font-size="9" fill="#123F36">Loc: Side rails along operator wa</text>
+          </g>
+        
+      <text x="36" y="382" font-family="monospace" font-size="10" fill="#75837B">SkillForge AI Technical Reference Diagram • Educational Schematic</text>
+    </svg>

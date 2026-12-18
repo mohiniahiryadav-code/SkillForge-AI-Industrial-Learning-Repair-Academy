@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment variables
+.env
+server/.env
+client/.env
+
+# Build outputs
+client/dist/
+dist/
+
+# Local MongoDB data & runtime uploads
+server/data/
+server/uploads/videos/
+server/uploads/snapshots/
+server/uploads/thumbnails/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
