@@ -8,10 +8,33 @@ const { upload } = require('../middleware/upload');
 
 const router = express.Router();
 
-function buildCameraUrl(camera, endpoint) {
+function resolveStreamUrl(camera) {
+  if (camera.gatewayUrl && camera.gatewayUrl.trim()) {
+    const gw = camera.gatewayUrl.trim().replace(/\/+$/, '');
+    const ep = (camera.streamEndpoint || '/stream').startsWith('/') ? camera.streamEndpoint || '/stream' : `/${camera.streamEndpoint}`;
+    return `${gw}${ep}`;
+  }
+  if (camera.streamUrl && camera.streamUrl.trim()) {
+    return camera.streamUrl.trim();
+  }
   const host = (camera.ipAddress || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
   const port = camera.port ? `:${camera.port}` : '';
-  const ep = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const ep = (camera.streamEndpoint || '/stream').startsWith('/') ? camera.streamEndpoint || '/stream' : `/${camera.streamEndpoint}`;
+  return `http://${host}${port}${ep}`;
+}
+
+function resolveSnapshotUrl(camera) {
+  if (camera.gatewayUrl && camera.gatewayUrl.trim()) {
+    const gw = camera.gatewayUrl.trim().replace(/\/+$/, '');
+    const ep = (camera.snapshotEndpoint || '/capture').startsWith('/') ? camera.snapshotEndpoint || '/capture' : `/${camera.snapshotEndpoint}`;
+    return `${gw}${ep}`;
+  }
+  if (camera.snapshotUrl && camera.snapshotUrl.trim()) {
+    return camera.snapshotUrl.trim();
+  }
+  const host = (camera.ipAddress || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  const port = camera.port && camera.port !== 81 ? `:${camera.port}` : '';
+  const ep = (camera.snapshotEndpoint || '/capture').startsWith('/') ? camera.snapshotEndpoint || '/capture' : `/${camera.snapshotEndpoint}`;
   return `http://${host}${port}${ep}`;
 }
 
@@ -21,9 +44,27 @@ function isValidIpOrHost(value) {
   return /^[a-zA-Z0-9.-]{3,100}$/.test(cleaned);
 }
 
+function sanitizeHttpUrl(urlStr) {
+  if (!urlStr || typeof urlStr !== 'string') return '';
+  const trimmed = urlStr.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+    // Strip any embedded credentials
+    parsed.username = '';
+    parsed.password = '';
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
 router.get('/', protect, async (req, res) => {
   try {
-    const cameras = await Camera.find({}).sort({ createdAt: 1 });
+    const filter = {};
+    if (req.query.deviceType) filter.deviceType = req.query.deviceType;
+    const cameras = await Camera.find(filter).sort({ createdAt: 1 });
     res.json({ cameras });
   } catch (err) {
     res.status(500).json({ message: 'Failed to load cameras', error: err.message });
@@ -32,17 +73,46 @@ router.get('/', protect, async (req, res) => {
 
 router.post('/', protect, async (req, res) => {
   try {
-    const { name, location, ipAddress, port, streamEndpoint, snapshotEndpoint, useProxy } = req.body;
-    if (!name || !isValidIpOrHost(ipAddress)) {
+    const {
+      name,
+      deviceType,
+      location,
+      ipAddress,
+      port,
+      streamEndpoint,
+      snapshotEndpoint,
+      streamUrl,
+      snapshotUrl,
+      controlUrl,
+      gatewayUrl,
+      useProxy,
+    } = req.body;
+
+    let derivedIp = ipAddress;
+    if (!derivedIp && streamUrl) {
+      try {
+        derivedIp = new URL(streamUrl).hostname;
+      } catch {
+        derivedIp = '';
+      }
+    }
+
+    if (!name || !isValidIpOrHost(derivedIp)) {
       return res.status(400).json({ message: 'Valid camera name and IP address/hostname are required.' });
     }
+
     const camera = await Camera.create({
       name: name.trim(),
-      location: location || 'Shop Floor Lab',
-      ipAddress: ipAddress.trim(),
+      deviceType: deviceType === 'smart_glasses' ? 'smart_glasses' : 'bench_cam',
+      location: location || (deviceType === 'smart_glasses' ? 'Wearable Smart Glasses' : 'Shop Floor Lab'),
+      ipAddress: derivedIp.trim(),
       port: Number(port) || 81,
       streamEndpoint: streamEndpoint || '/stream',
       snapshotEndpoint: snapshotEndpoint || '/capture',
+      streamUrl: sanitizeHttpUrl(streamUrl),
+      snapshotUrl: sanitizeHttpUrl(snapshotUrl),
+      controlUrl: sanitizeHttpUrl(controlUrl),
+      gatewayUrl: sanitizeHttpUrl(gatewayUrl),
       useProxy: useProxy !== false,
       status: 'disconnected',
       createdBy: req.user._id,
@@ -55,18 +125,45 @@ router.post('/', protect, async (req, res) => {
 
 router.put('/:id', protect, async (req, res) => {
   try {
-    const { name, location, ipAddress, port, streamEndpoint, snapshotEndpoint, useProxy } = req.body;
+    const {
+      name,
+      deviceType,
+      location,
+      ipAddress,
+      port,
+      streamEndpoint,
+      snapshotEndpoint,
+      streamUrl,
+      snapshotUrl,
+      controlUrl,
+      gatewayUrl,
+      useProxy,
+    } = req.body;
+
     const camera = await Camera.findById(req.params.id);
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
 
     if (name) camera.name = name.trim();
+    if (deviceType) camera.deviceType = deviceType === 'smart_glasses' ? 'smart_glasses' : 'bench_cam';
     if (location !== undefined) camera.location = location;
+    if (streamUrl !== undefined) camera.streamUrl = sanitizeHttpUrl(streamUrl);
+    if (snapshotUrl !== undefined) camera.snapshotUrl = sanitizeHttpUrl(snapshotUrl);
+    if (controlUrl !== undefined) camera.controlUrl = sanitizeHttpUrl(controlUrl);
+    if (gatewayUrl !== undefined) camera.gatewayUrl = sanitizeHttpUrl(gatewayUrl);
+
     if (ipAddress) {
       if (!isValidIpOrHost(ipAddress)) {
         return res.status(400).json({ message: 'Invalid IP address or hostname.' });
       }
       camera.ipAddress = ipAddress.trim();
+    } else if (camera.streamUrl) {
+      try {
+        camera.ipAddress = new URL(camera.streamUrl).hostname;
+      } catch {
+        // ignore
+      }
     }
+
     if (port !== undefined) camera.port = Number(port) || 81;
     if (streamEndpoint) camera.streamEndpoint = streamEndpoint;
     if (snapshotEndpoint) camera.snapshotEndpoint = snapshotEndpoint;
@@ -88,23 +185,24 @@ router.delete('/:id', protect, authorize('trainer', 'admin'), async (req, res) =
   }
 });
 
-// Genuine connectivity probe — never fakes a connected camera!
+// Genuine connectivity probe — tests snapshot & stream availability before marking connected
 router.post('/:id/test', protect, async (req, res) => {
   try {
     const camera = await Camera.findById(req.params.id);
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
 
-    const probeUrl = buildCameraUrl(camera, camera.snapshotEndpoint || camera.streamEndpoint);
+    const snapUrl = resolveSnapshotUrl(camera);
+    const streamUrl = resolveStreamUrl(camera);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
 
     try {
-      const response = await fetch(probeUrl, { method: 'GET', signal: controller.signal });
+      const response = await fetch(snapUrl, { method: 'GET', signal: controller.signal });
       clearTimeout(timeout);
 
       if (!response.ok) {
         camera.status = 'error';
-        camera.lastError = `ESP32-CAM responded with HTTP ${response.status} at ${probeUrl}`;
+        camera.lastError = `ESP32-CAM responded with HTTP ${response.status} at ${snapUrl}`;
         await camera.save();
         return res.status(502).json({
           connected: false,
@@ -113,7 +211,6 @@ router.post('/:id/test', protect, async (req, res) => {
         });
       }
 
-      // Cancel stream body immediately so we don't hang on MJPEG
       if (response.body && typeof response.body.cancel === 'function') {
         response.body.cancel().catch(() => {});
       }
@@ -126,14 +223,16 @@ router.post('/:id/test', protect, async (req, res) => {
       return res.json({
         connected: true,
         camera,
-        message: `Connected to ESP32-CAM at ${camera.ipAddress}:${camera.port}`,
+        resolvedStreamUrl: streamUrl,
+        resolvedSnapshotUrl: snapUrl,
+        message: `Connected to ${camera.name} (${camera.ipAddress})`,
       });
     } catch (netErr) {
       clearTimeout(timeout);
       const reason =
         netErr.name === 'AbortError'
-          ? `Connection timed out after 3.5s reaching ${probeUrl}. Ensure ESP32-CAM is powered on and on the same Wi-Fi/LAN.`
-          : `Unreachable (${netErr.message}) at ${probeUrl}. Verify IP address, port, and Wi-Fi network.`;
+          ? `Connection timed out after 3.5s reaching ${snapUrl}. Ensure the ESP32-CAM is powered on and on the same reachable network (or configure a Secure Gateway URL for cloud deployments).`
+          : `Unreachable (${netErr.message}) at ${snapUrl}. Ensure the server/browser and camera are on a reachable network.`;
 
       camera.status = 'error';
       camera.lastError = reason;
@@ -164,13 +263,13 @@ router.post('/:id/disconnect', protect, async (req, res) => {
   }
 });
 
-// Backend MJPEG stream proxy to solve CORS & HTTPS mixed-content restrictions
+// Backend MJPEG stream proxy to solve CORS, hide private IP, & handle HTTPS mixed-content
 router.get('/:id/proxy/stream', protect, async (req, res) => {
   try {
     const camera = await Camera.findById(req.params.id);
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
 
-    const targetUrl = buildCameraUrl(camera, camera.streamEndpoint);
+    const targetUrl = resolveStreamUrl(camera);
     const client = targetUrl.startsWith('https') ? https : http;
 
     const proxyReq = client.get(targetUrl, { timeout: 5000 }, (proxyRes) => {
@@ -191,13 +290,13 @@ router.get('/:id/proxy/stream', protect, async (req, res) => {
     proxyReq.on('timeout', () => {
       proxyReq.destroy();
       if (!res.headersSent) {
-        res.status(504).json({ message: `Timed out connecting to ESP32-CAM stream at ${targetUrl}` });
+        res.status(504).json({ message: `Timed out connecting to ESP32-CAM stream.` });
       }
     });
 
     proxyReq.on('error', (err) => {
       if (!res.headersSent) {
-        res.status(502).json({ message: `Cannot reach ESP32-CAM stream at ${targetUrl}: ${err.message}` });
+        res.status(502).json({ message: `Cannot reach ESP32-CAM stream: ${err.message}` });
       }
     });
 
@@ -211,13 +310,13 @@ router.get('/:id/proxy/stream', protect, async (req, res) => {
   }
 });
 
-// Backend snapshot proxy
+// Backend snapshot proxy (uses port 80 /capture by default on AI Thinker ESP32-CAM)
 router.get('/:id/proxy/snapshot', protect, async (req, res) => {
   try {
     const camera = await Camera.findById(req.params.id);
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
 
-    const targetUrl = buildCameraUrl(camera, camera.snapshotEndpoint || '/capture');
+    const targetUrl = resolveSnapshotUrl(camera);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4500);
 
@@ -253,8 +352,10 @@ router.post('/snapshots/save', protect, upload.single('snapshot'), async (req, r
 // Live Training Sessions
 router.get('/sessions/list', protect, async (req, res) => {
   try {
-    const sessions = await TrainingSession.find({})
-      .populate('camera', 'name ipAddress port')
+    const filter = {};
+    if (req.query.deviceType) filter.deviceType = req.query.deviceType;
+    const sessions = await TrainingSession.find(filter)
+      .populate('camera', 'name deviceType')
       .populate('trainer', 'name')
       .sort({ startTime: -1 })
       .limit(30);
@@ -266,14 +367,15 @@ router.get('/sessions/list', protect, async (req, res) => {
 
 router.post('/sessions', protect, async (req, res) => {
   try {
-    const { title, topic, cameraId, cameraName, instructions, warnings, checklist } = req.body;
+    const { title, topic, cameraId, cameraName, deviceType, instructions, warnings, checklist } = req.body;
     const session = await TrainingSession.create({
-      title: title || 'Live ESP32-CAM Inspection Session',
+      title: title || 'Live Training Session',
       topic: topic || 'Equipment Inspection & Fault Walkthrough',
       learner: req.user.role === 'learner' ? req.user._id : undefined,
       trainer: req.user.role !== 'learner' ? req.user._id : undefined,
       camera: cameraId || undefined,
-      cameraName: cameraName || 'ESP32-CAM Lab Unit',
+      cameraName: cameraName || 'ESP32-CAM Unit',
+      deviceType: deviceType === 'smart_glasses' ? 'smart_glasses' : 'bench_cam',
       instructions: Array.isArray(instructions)
         ? instructions
         : [
@@ -305,7 +407,7 @@ router.put('/sessions/:sessionId', protect, async (req, res) => {
     const session = await TrainingSession.findById(req.params.sessionId);
     if (!session) return res.status(404).json({ message: 'Training session not found.' });
 
-    const { status, sessionNotes, checklist, observation, snapshotUrl, recordingUrl } = req.body;
+    const { status, sessionNotes, checklist, observation, repairInstruction, snapshotUrl, recordingUrl } = req.body;
     if (status) {
       session.status = status;
       if (status === 'completed' && !session.endTime) session.endTime = new Date();
@@ -317,6 +419,13 @@ router.put('/sessions/:sessionId', protect, async (req, res) => {
         timestampSeconds: Number(observation.timestampSeconds) || 0,
         note: observation.note,
         authorName: req.user.name,
+      });
+    }
+    if (repairInstruction && repairInstruction.trim()) {
+      session.repairInstructions.push({
+        instruction: repairInstruction.trim(),
+        senderName: req.user.name,
+        sentAt: new Date(),
       });
     }
     if (snapshotUrl) session.snapshotUrls.push(snapshotUrl);

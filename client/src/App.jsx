@@ -10,6 +10,7 @@ import KnowledgeBank from './pages/KnowledgeBank';
 import MachineDetail from './pages/MachineDetail';
 import LearningAcademy from './pages/LearningAcademy';
 import LiveTrainingLab from './pages/LiveTrainingLab';
+import SmartGlassesLab from './pages/SmartGlassesLab';
 import VideoDataBank from './pages/VideoDataBank';
 import AIAssistant from './pages/AIAssistant';
 import RepairSimulator from './pages/RepairSimulator';
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="academy" element={<LearningAcademy />} />
             <Route path="academy/:slug" element={<LearningAcademy />} />
             <Route path="live-lab" element={<LiveTrainingLab />} />
+            <Route path="smart-glasses" element={<SmartGlassesLab />} />
             <Route path="video-bank" element={<VideoDataBank />} />
             <Route path="ai-assistant" element={<AIAssistant />} />
             <Route path="simulator" element={<RepairSimulator />} />

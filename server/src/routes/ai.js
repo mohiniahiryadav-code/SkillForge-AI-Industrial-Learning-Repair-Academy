@@ -1,9 +1,12 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const Machine = require('../models/Machine');
 const RepairProcedure = require('../models/RepairProcedure');
 const Video = require('../models/Video');
 const AIChatHistory = require('../models/AIChatHistory');
 const { protect } = require('../middleware/auth');
+const { upload } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -298,6 +301,127 @@ router.post('/chat', protect, async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ message: 'ForgeAI encountered an error', error: err.message });
+  }
+});
+
+router.post('/analyze-image', protect, upload.single('image'), async (req, res) => {
+  try {
+    const question = (req.body.question || 'Inspect this industrial equipment snapshot for components, potential faults, and safety checks.').trim();
+    const mode = req.body.mode === 'advanced' ? 'advanced' : 'beginner';
+    const imageUrl = req.file ? `/uploads/snapshots/${req.file.filename}` : req.body.imageUrl || '';
+
+    let imageBase64 = '';
+    let mimeType = 'image/jpeg';
+    if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+      imageBase64 = fs.readFileSync(req.file.path).toString('base64');
+      mimeType = req.file.mimetype || 'image/jpeg';
+    } else if (imageUrl && imageUrl.startsWith('/uploads/')) {
+      const localPath = path.join(__dirname, '..', '..', imageUrl.replace(/^\/+/, ''));
+      if (fs.existsSync(localPath)) {
+        imageBase64 = fs.readFileSync(localPath).toString('base64');
+      }
+    }
+
+    const context = await retrieveVerifiedContext(question);
+    let content = '';
+    let usedVisionLlm = false;
+
+    if (imageBase64 && process.env.GEMINI_API_KEY) {
+      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `${SAFETY_SYSTEM_PROMPT}\n\nMode: ${mode}. Analyze this smart-glasses snapshot and answer: ${question}`,
+                },
+                { inlineData: { mimeType, data: imageBase64 } },
+              ],
+            },
+          ],
+        }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) {
+          content = text;
+          usedVisionLlm = true;
+        }
+      }
+    } else if (imageBase64 && process.env.OPENAI_API_KEY) {
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: SAFETY_SYSTEM_PROMPT },
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: `Mode: ${mode}. Analyze this smart-glasses snapshot: ${question}` },
+                { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}` } },
+              ],
+            },
+          ],
+        }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const text = data.choices?.[0]?.message?.content;
+        if (text) {
+          content = text;
+          usedVisionLlm = true;
+        }
+      }
+    }
+
+    if (!content) {
+      const fallback = buildFallbackResponse(question, mode, context);
+      content =
+        `### Smart Glasses Snapshot Submitted\n` +
+        `*(Knowledge Bank Retrieval Fallback — no Vision LLM API key configured on the backend, so visual pixel inspection is not performed automatically. Showing verified training & safety guidance for your query.)*\n\n` +
+        fallback;
+    }
+
+    const references = {
+      machines: context.machines.map((m) => ({
+        _id: String(m._id),
+        name: m.name,
+        slug: m.slug,
+        category: m.category,
+      })),
+      videos: context.videos.map((v) => ({
+        _id: String(v._id),
+        title: v.title,
+        machineCategory: v.machineCategory,
+      })),
+      procedures: context.procedures.map((p) => ({
+        _id: String(p._id),
+        title: p.title,
+        faultCode: p.faultCode,
+      })),
+    };
+
+    res.json({
+      analysis: {
+        content,
+        imageUrl,
+        usedVisionLlm,
+        references,
+        createdAt: new Date(),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Image analysis failed', error: err.message });
   }
 });
 

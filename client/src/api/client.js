@@ -3,6 +3,14 @@ const RAW_API_ORIGIN = import.meta.env.VITE_API_URL
   : '';
 export const API_BASE = `${RAW_API_ORIGIN}/api`;
 
+export function assetUrl(path) {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:') || path.startsWith('data:')) {
+    return path;
+  }
+  return `${RAW_API_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
 export function getToken() {
   return localStorage.getItem('sf_token');
 }

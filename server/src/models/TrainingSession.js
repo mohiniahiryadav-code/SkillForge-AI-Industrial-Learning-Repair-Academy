@@ -8,6 +8,11 @@ const trainingSessionSchema = new mongoose.Schema(
     trainer: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     camera: { type: mongoose.Schema.Types.ObjectId, ref: 'Camera' },
     cameraName: { type: String, default: '' },
+    deviceType: {
+      type: String,
+      enum: ['smart_glasses', 'bench_cam'],
+      default: 'bench_cam',
+    },
     startTime: { type: Date, default: Date.now },
     endTime: { type: Date, default: null },
     status: {
@@ -31,6 +36,13 @@ const trainingSessionSchema = new mongoose.Schema(
         note: String,
         authorName: String,
         createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    repairInstructions: [
+      {
+        instruction: String,
+        senderName: String,
+        sentAt: { type: Date, default: Date.now },
       },
     ],
     sessionNotes: { type: String, default: '' },
