@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Play, Pause, Maximize2, Subtitles, Volume2, RotateCcw } from 'lucide-react';
+import { assetUrl } from '../api/client';
 
 export default function DemoVideoPlayer({
   videoUrl,
@@ -102,7 +103,7 @@ export default function DemoVideoPlayer({
         {!isDemo ? (
           <video
             ref={videoRef}
-            src={videoUrl}
+            src={assetUrl(videoUrl)}
             className="w-full h-full object-contain bg-black"
             onTimeUpdate={(e) => {
               const t = Math.floor(e.target.currentTime);

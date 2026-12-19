@@ -11,7 +11,7 @@ import {
   HelpCircle,
   Cpu,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, assetUrl } from '../api/client';
 
 export default function MachineDetail() {
   const { slug } = useParams();
@@ -50,7 +50,7 @@ export default function MachineDetail() {
       {/* Header + Diagram */}
       <div className="industrial-card overflow-hidden grid lg:grid-cols-5">
         <div className="lg:col-span-2 bg-[#EDF0EA] border-b lg:border-b-0 lg:border-r border-[#E2E6DF] flex items-center justify-center p-3">
-          <img src={machine.imageUrl} alt={machine.name} className="w-full rounded-lg border border-[#D4DBD3]" />
+          <img src={assetUrl(machine.imageUrl)} alt={machine.name} className="w-full rounded-lg border border-[#D4DBD3]" />
         </div>
         <div className="lg:col-span-3 p-6 space-y-4">
           <div>

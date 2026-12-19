@@ -9,7 +9,7 @@ import {
   Plus,
   ArrowLeft,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, assetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import DemoVideoPlayer from '../components/DemoVideoPlayer';
 
@@ -332,7 +332,7 @@ export default function LearningAcademy() {
               <div>
                 <div className="aspect-[2/1] bg-[#EDF0EA] border-b border-[#E2E6DF] overflow-hidden">
                   {c.thumbnailUrl && (
-                    <img src={c.thumbnailUrl} alt={c.title} className="w-full h-full object-cover" />
+                    <img src={assetUrl(c.thumbnailUrl)} alt={c.title} className="w-full h-full object-cover" />
                   )}
                 </div>
                 <div className="p-5 space-y-2">

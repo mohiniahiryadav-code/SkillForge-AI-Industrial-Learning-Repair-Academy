@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Film, Upload, Search, Play, ShieldAlert, X } from 'lucide-react';
-import { api } from '../api/client';
+import { api, assetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import DemoVideoPlayer from '../components/DemoVideoPlayer';
 
@@ -294,7 +294,7 @@ export default function VideoDataBank() {
                 className="aspect-video bg-secondary relative cursor-pointer group overflow-hidden"
               >
                 {v.thumbnailUrl && (
-                  <img src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform" />
+                  <img src={assetUrl(v.thumbnailUrl)} alt={v.title} className="w-full h-full object-cover opacity-85 group-hover:scale-105 transition-transform" />
                 )}
                 <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                   <div className="w-12 h-12 rounded-full bg-accent text-ink flex items-center justify-center shadow-lg">

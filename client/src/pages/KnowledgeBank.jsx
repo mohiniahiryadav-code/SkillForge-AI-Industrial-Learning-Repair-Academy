@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Search, BookOpen, AlertTriangle, Wrench, Film, ArrowRight, ShieldAlert, Cpu } from 'lucide-react';
-import { api } from '../api/client';
+import { api, assetUrl } from '../api/client';
 
 const QUICK_SEARCHES = [
   'Conveyor belt is not moving',
@@ -191,7 +191,7 @@ export default function KnowledgeBank() {
                     >
                     <div className="aspect-[2/1] bg-[#EDF0EA] border-b border-[#E2E6DF] overflow-hidden">
                       {m.imageUrl && (
-                        <img src={m.imageUrl} alt={m.name} className="w-full h-full object-cover" />
+                        <img src={assetUrl(m.imageUrl)} alt={m.name} className="w-full h-full object-cover" />
                       )}
                     </div>
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">

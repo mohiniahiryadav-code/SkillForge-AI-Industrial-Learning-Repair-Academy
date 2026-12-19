@@ -17,7 +17,7 @@ import {
   Plus,
   Minus,
 } from 'lucide-react';
-import { api } from '../api/client';
+import { api, assetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export default function Dashboard() {
@@ -373,7 +373,7 @@ export default function Dashboard() {
             >
               <div className="aspect-video bg-[#171717] relative flex items-center justify-center">
                 {v.thumbnailUrl ? (
-                  <img src={v.thumbnailUrl} alt={v.title} className="w-full h-full object-cover opacity-80" />
+                  <img src={assetUrl(v.thumbnailUrl)} alt={v.title} className="w-full h-full object-cover opacity-80" />
                 ) : null}
                 <div className="absolute inset-0 flex items-center justify-center bg-black/25">
                   <div className="w-10 h-10 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center shadow">
