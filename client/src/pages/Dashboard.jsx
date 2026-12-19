@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   BookOpen,
   Bot,
@@ -14,6 +14,8 @@ import {
   Glasses,
   Cpu,
   ShieldCheck,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -387,6 +389,19 @@ export default function Dashboard() {
           ))}
         </div>
       </div>
+
+      {/* HYDRO-Style Interactive FAQ Accordion */}
+      <InteractiveFaqSection />
+
+      {/* Bold Minimalist Wordmark Footer */}
+      <div className="pt-4 pb-6 text-center space-y-2 select-none">
+        <div className="text-[44px] sm:text-[76px] lg:text-[96px] font-black tracking-[0.22em] text-[#0A0A0A] leading-none uppercase">
+          SKILLFORGE
+        </div>
+        <div className="text-xs font-mono text-muted uppercase tracking-widest">
+          Industrial Learning · Smart Glasses Lab · ForgeAI
+        </div>
+      </div>
     </div>
   );
 }
@@ -501,6 +516,78 @@ function HowItWorksPipeline({ activeStep, onSelect }) {
           </span>
         </Link>
       </motion.div>
+    </div>
+  );
+}
+
+const FAQ_ITEMS = [
+  {
+    q: 'How do the ESP32-CAM Smart Glasses connect to SkillForge AI?',
+    a: 'Your AI Thinker ESP32-CAM streams MJPEG video over Wi-Fi on port 80 (/). On the same local network, SkillForge AI connects directly via HTTP; for remote HTTPS deployments, it routes safely through an authenticated HTTPS Gateway without exposing private LAN credentials.',
+  },
+  {
+    q: 'How does ForgeAI ensure industrial safety during troubleshooting?',
+    a: 'ForgeAI retrieves verified machine manuals and repair procedures from MongoDB, enforces 6-step Lockout/Tagout (LOTO) and zero-energy verification, and strictly refuses unsafe shortcuts like bypassing safety relays or performing live electrical work.',
+  },
+  {
+    q: 'What can a new technician learn in the 3D Machine Explorer?',
+    a: 'Workers can rotate and click components on 5 interactive Three.js 3D assemblies (3-Phase Induction Motor, Belt Conveyor, Hydraulic Press, Pneumatic Station, and 3-Axis CNC) and test their component knowledge in real time.',
+  },
+  {
+    q: 'How are live smart-glasses sessions saved for future training?',
+    a: 'Trainers can capture video frames, record browser-compatible WebM demonstrations, send live step-by-step repair instructions, and save timestamped observations directly into MongoDB and the Industrial Video Data Bank.',
+  },
+];
+
+function InteractiveFaqSection() {
+  const [openIdx, setOpenIdx] = useState(0);
+  return (
+    <div className="industrial-card p-6 sm:p-8 space-y-5">
+      <div className="text-center space-y-1">
+        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#FF5A1F] font-semibold">
+          PLATFORM OVERVIEW
+        </span>
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight uppercase text-[#0A0A0A]">
+          Frequently Asked Questions
+        </h2>
+      </div>
+
+      <div className="max-w-3xl mx-auto space-y-2.5">
+        {FAQ_ITEMS.map((item, idx) => {
+          const isOpen = openIdx === idx;
+          return (
+            <div key={idx} className="rounded-2xl border border-[#E5E5E2] bg-background overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setOpenIdx(isOpen ? -1 : idx)}
+                className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left"
+              >
+                <span className="font-semibold text-sm text-[#0A0A0A]">{item.q}</span>
+                <span
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    isOpen ? 'bg-[#FF5A1F] text-white' : 'bg-white border border-[#DCDCD7] text-[#0A0A0A]'
+                  }`}
+                >
+                  {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                </span>
+              </button>
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="px-5 pb-4 text-xs text-muted leading-relaxed">{item.a}</div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
