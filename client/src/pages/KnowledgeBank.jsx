@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Search, BookOpen, AlertTriangle, Wrench, Film, ArrowRight, ShieldAlert, Cpu } from 'lucide-react';
 import { api } from '../api/client';
 
@@ -176,12 +177,18 @@ export default function KnowledgeBank() {
               </div>
             ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {results.machines.map((m) => (
-                  <Link
+                {results.machines.map((m, i) => (
+                  <motion.div
                     key={m._id}
-                    to={`/knowledge-bank/${m.slug}`}
-                    className="industrial-card overflow-hidden hover:border-primary transition-all flex flex-col"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i * 0.04, 0.3) }}
+                    whileHover={{ y: -4 }}
                   >
+                    <Link
+                      to={`/knowledge-bank/${m.slug}`}
+                      className="industrial-card overflow-hidden hover:border-[#0A0A0A] transition-all flex flex-col h-full"
+                    >
                     <div className="aspect-[2/1] bg-[#EDF0EA] border-b border-[#E2E6DF] overflow-hidden">
                       {m.imageUrl && (
                         <img src={m.imageUrl} alt={m.name} className="w-full h-full object-cover" />
@@ -199,6 +206,7 @@ export default function KnowledgeBank() {
                       </div>
                     </div>
                   </Link>
+                  </motion.div>
                 ))}
               </div>
             )}

@@ -43,28 +43,53 @@ export default function Dashboard() {
     <div className="space-y-8">
       {/* LOMAN-Inspired Futuristic Monochrome Hero */}
       <motion.div
-        initial={{ opacity: 0, y: 12 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
         className="relative rounded-3xl bg-gradient-to-br from-[#F9F9F8] via-[#F0F0ED] to-[#E6E6E2] border border-[#E2E2DD] p-6 sm:p-10 overflow-hidden shadow-card"
       >
-        {/* Subtle Radial Halo */}
-        <div className="pointer-events-none absolute -right-16 -top-16 w-[420px] h-[420px] rounded-full border border-white/80 bg-gradient-to-b from-white/70 to-transparent blur-[1px]" />
+        {/* Animated Concentric Radial Halo */}
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
+          className="pointer-events-none absolute -right-24 -top-24 w-[460px] h-[460px] rounded-full border border-dashed border-[#0A0A0A]/10"
+        />
+        <motion.div
+          animate={{ scale: [1, 1.04, 1] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -right-12 -top-12 w-[360px] h-[360px] rounded-full border border-white/90 bg-gradient-to-b from-white/75 to-transparent"
+        />
 
         <div className="relative z-10 grid lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-5">
-            <span className="inline-block px-3.5 py-1 rounded-full bg-white border border-[#DCDCD7] text-[10px] font-mono uppercase tracking-[0.16em] text-muted">
+            <motion.span
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              className="inline-block px-3.5 py-1 rounded-full bg-white border border-[#DCDCD7] text-[10px] font-mono uppercase tracking-[0.16em] text-muted"
+            >
               NEXT GENERATION · {user?.profile?.industrialField || 'INDUSTRIAL ACADEMY'}
-            </span>
+            </motion.span>
 
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.02] text-[#0A0A0A] uppercase">
+            <motion.h1
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.4 }}
+              className="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.02] text-[#0A0A0A] uppercase"
+            >
               VISION.
               <br />
               REIMAGINED.
               <br />
               <span className="text-[#7A7A75]">FUTURE.</span>
-            </h1>
+            </motion.h1>
 
-            <div className="w-12 h-0.5 bg-[#0A0A0A]" />
+            <motion.div
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ delay: 0.25, duration: 0.35 }}
+              className="w-12 h-0.5 bg-[#0A0A0A] origin-left"
+            />
 
             <p className="text-sm sm:text-base text-[#525252] max-w-md leading-relaxed">
               Welcome back, <strong>{user?.name?.split(' ')[0]}</strong>. Stream live ESP32-CAM smart glasses, inspect
@@ -74,10 +99,10 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link
                 to="/live-lab"
-                className="inline-flex items-center gap-3 pl-5 pr-1.5 py-1.5 rounded-full bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#262626] transition-colors shadow-sm"
+                className="group inline-flex items-center gap-3 pl-5 pr-1.5 py-1.5 rounded-full bg-[#0A0A0A] text-white text-sm font-medium hover:bg-[#262626] transition-all shadow-sm hover:shadow-md"
               >
                 <span>Launch Smart Glasses Lab</span>
-                <span className="w-8 h-8 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center">
+                <span className="w-8 h-8 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center group-hover:rotate-45 transition-transform">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </Link>
@@ -94,13 +119,17 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Right Visual Progress & Smart Glasses Status Ring */}
-          <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col items-center justify-center gap-4">
-            <div className="w-full max-w-xs rounded-2xl bg-white/80 backdrop-blur-md border border-[#E2E2DD] p-6 flex items-center gap-5 shadow-sm">
+          {/* Right Animated Progress & Smart Glasses HUD */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-center gap-4">
+            <motion.div
+              whileHover={{ y: -4 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+              className="w-full max-w-xs rounded-2xl bg-white/85 backdrop-blur-md border border-[#E2E2DD] p-6 flex items-center gap-5 shadow-sm"
+            >
               <div className="relative w-20 h-20 shrink-0">
                 <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
                   <circle cx="40" cy="40" r="34" fill="none" stroke="#E5E5E0" strokeWidth="7" />
-                  <circle
+                  <motion.circle
                     cx="40"
                     cy="40"
                     r="34"
@@ -109,7 +138,9 @@ export default function Dashboard() {
                     strokeWidth="7"
                     strokeLinecap="round"
                     strokeDasharray={`${2 * Math.PI * 34}`}
-                    strokeDashoffset={`${2 * Math.PI * 34 * (1 - avgProgress / 100)}`}
+                    initial={{ strokeDashoffset: 2 * Math.PI * 34 }}
+                    animate={{ strokeDashoffset: 2 * Math.PI * 34 * (1 - avgProgress / 100) }}
+                    transition={{ duration: 1, ease: 'easeOut' }}
                   />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center font-bold text-lg font-mono text-[#0A0A0A]">
@@ -120,11 +151,12 @@ export default function Dashboard() {
                 <div className="font-bold text-sm text-[#0A0A0A]">Learning Progress</div>
                 <div className="text-muted">{stats.enrolledCount || 0} Active Courses</div>
                 <div className="text-muted">{stats.completedCoursesCount || 0} Completed</div>
-                <div className="font-mono text-[#0A0A0A] pt-0.5">
+                <div className="font-mono text-[#0A0A0A] pt-0.5 flex items-center gap-1.5">
+                  <span className={`w-2 h-2 rounded-full ${connectedCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-[#0A0A0A]/40'}`} />
                   ESP32-CAM: {connectedCount > 0 ? `${connectedCount} Online` : 'Standby'}
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
 
