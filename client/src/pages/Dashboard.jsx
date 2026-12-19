@@ -69,7 +69,7 @@ export default function Dashboard() {
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.1 }}
-              className="inline-block px-3.5 py-1 rounded-full bg-[#FF5A1F]/10 border border-[#FF5A1F]/30 text-[10px] font-mono uppercase tracking-[0.16em] text-[#FF5A1F] font-semibold"
+              className="inline-block px-3.5 py-1 rounded-full bg-white border border-[#DCDCD7] text-[10px] font-mono uppercase tracking-[0.16em] text-[#525252] font-semibold"
             >
               NEXT GENERATION · {user?.profile?.industrialField || 'INDUSTRIAL ACADEMY'}
             </motion.span>
@@ -93,10 +93,10 @@ export default function Dashboard() {
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link
                 to="/live-lab"
-                className="group inline-flex items-center gap-3 pl-5 pr-1.5 py-1.5 rounded-full bg-[#FF5A1F] text-white text-sm font-semibold hover:bg-[#E04812] transition-all shadow-sm hover:shadow-md"
+                className="group inline-flex items-center gap-3 pl-5 pr-1.5 py-1.5 rounded-full bg-[#0A0A0A] text-white text-sm font-semibold hover:bg-[#262626] transition-all shadow-sm hover:shadow-md"
               >
                 <span>Launch Smart Glasses Lab</span>
-                <span className="w-8 h-8 rounded-full bg-white text-[#FF5A1F] flex items-center justify-center group-hover:rotate-45 transition-transform">
+                <span className="w-8 h-8 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center group-hover:rotate-45 transition-transform">
                   <ArrowUpRight className="w-4 h-4" />
                 </span>
               </Link>
@@ -122,7 +122,7 @@ export default function Dashboard() {
                 transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
                 className="hidden sm:flex absolute -top-2 left-0 z-20 items-center gap-2 px-3 py-2 rounded-2xl bg-white/90 backdrop-blur-md border border-[#E2E2DD] shadow-sm text-[11px]"
               >
-                <span className="w-2 h-2 rounded-full bg-[#FF5A1F]" />
+                <span className="w-2 h-2 rounded-full bg-[#0A0A0A]" />
                 <div>
                   <div className="font-semibold text-[#0A0A0A]">ESP32-CAM Live</div>
                   <div className="text-[10px] text-muted">Port 80 MJPEG</div>
@@ -156,7 +156,7 @@ export default function Dashboard() {
                       cy="40"
                       r="34"
                       fill="none"
-                      stroke="#FF5A1F"
+                      stroke="#0A0A0A"
                       strokeWidth="7"
                       strokeLinecap="round"
                       strokeDasharray={`${2 * Math.PI * 34}`}
@@ -174,7 +174,7 @@ export default function Dashboard() {
                   <div className="text-muted">{stats.enrolledCount || 0} Active Courses</div>
                   <div className="text-muted">{stats.completedCoursesCount || 0} Completed</div>
                   <div className="font-mono text-[#0A0A0A] pt-0.5 flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${connectedCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-[#FF5A1F]'}`} />
+                    <span className={`w-2 h-2 rounded-full ${connectedCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-[#737373]'}`} />
                     ESP32-CAM: {connectedCount > 0 ? `${connectedCount} Online` : 'Standby'}
                   </div>
                 </div>
@@ -451,7 +451,7 @@ function HowItWorksPipeline({ activeStep, onSelect }) {
     <div className="industrial-card p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#FF5A1F] font-semibold">
+          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-muted font-semibold">
             INTERACTIVE SYSTEM ARCHITECTURE
           </span>
           <h2 className="text-xl font-bold text-[#0A0A0A]">How SkillForge AI Works</h2>
@@ -475,7 +475,7 @@ function HowItWorksPipeline({ activeStep, onSelect }) {
                   : 'bg-background text-ink border-[#E5E5E2] hover:border-[#0A0A0A]'
               }`}
             >
-              <div className={`text-[11px] font-mono font-bold ${active ? 'text-[#FF5A1F]' : 'text-muted'}`}>
+              <div className={`text-[11px] font-mono font-bold ${active ? 'text-[#D4D4CE]' : 'text-muted'}`}>
                 STEP {step.num}
               </div>
               <div className="font-bold text-sm mt-1">{step.title}</div>
@@ -493,7 +493,7 @@ function HowItWorksPipeline({ activeStep, onSelect }) {
         className="p-5 rounded-2xl bg-background border border-[#E5E5E2] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
       >
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono text-[#FF5A1F] font-semibold">
+          <div className="text-xs font-mono text-[#525252] font-semibold">
             STAGE {current.num} · {current.title.toUpperCase()}
           </div>
           <p className="text-sm text-ink leading-relaxed">{current.desc}</p>
@@ -508,10 +508,10 @@ function HowItWorksPipeline({ activeStep, onSelect }) {
 
         <Link
           to={current.to}
-          className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E04812] transition-colors shrink-0 self-start lg:self-center"
+          className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-[#0A0A0A] text-white text-xs font-semibold hover:bg-[#262626] transition-colors shrink-0 self-start lg:self-center"
         >
           <span>{current.cta}</span>
-          <span className="w-7 h-7 rounded-full bg-white text-[#FF5A1F] flex items-center justify-center">
+          <span className="w-7 h-7 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center">
             <ArrowUpRight className="w-3.5 h-3.5" />
           </span>
         </Link>
@@ -544,7 +544,7 @@ function InteractiveFaqSection() {
   return (
     <div className="industrial-card p-6 sm:p-8 space-y-5">
       <div className="text-center space-y-1">
-        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#FF5A1F] font-semibold">
+        <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted font-semibold">
           PLATFORM OVERVIEW
         </span>
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight uppercase text-[#0A0A0A]">
@@ -565,7 +565,7 @@ function InteractiveFaqSection() {
                 <span className="font-semibold text-sm text-[#0A0A0A]">{item.q}</span>
                 <span
                   className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    isOpen ? 'bg-[#FF5A1F] text-white' : 'bg-white border border-[#DCDCD7] text-[#0A0A0A]'
+                    isOpen ? 'bg-[#0A0A0A] text-white' : 'bg-white border border-[#DCDCD7] text-[#0A0A0A]'
                   }`}
                 >
                   {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
