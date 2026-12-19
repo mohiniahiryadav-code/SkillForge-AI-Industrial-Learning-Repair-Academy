@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Bot, Send, Trash2, ShieldCheck, BookOpen, Film, Sparkles } from 'lucide-react';
 import { api } from '../api/client';
 
@@ -129,7 +130,13 @@ export default function AIAssistant() {
           </div>
         ) : (
           messages.map((m, idx) => (
-            <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22 }}
+              className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
               <div
                 className={`max-w-3xl rounded-2xl p-4 text-sm space-y-3 ${
                   m.role === 'user'
@@ -162,7 +169,7 @@ export default function AIAssistant() {
                   </div>
                 )}
               </div>
-            </div>
+            </motion.div>
           ))
         )}
         {sending && (

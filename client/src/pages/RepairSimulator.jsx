@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Wrench, ShieldAlert, CheckCircle2, XCircle, Lightbulb, RotateCcw, ArrowRight } from 'lucide-react';
 
 const SCENARIOS = [
@@ -251,7 +252,15 @@ export default function RepairSimulator() {
           </button>
         </div>
       ) : (
-        <div className="industrial-card p-6 space-y-5">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`${scenario.id}-${stepIdx}`}
+            initial={{ opacity: 0, x: 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -16 }}
+            transition={{ duration: 0.22 }}
+            className="industrial-card p-6 space-y-5"
+          >
           {/* Progress */}
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs font-mono text-muted">
@@ -328,7 +337,8 @@ export default function RepairSimulator() {
               </button>
             )}
           </div>
-        </div>
+          </motion.div>
+        </AnimatePresence>
       )}
     </div>
   );

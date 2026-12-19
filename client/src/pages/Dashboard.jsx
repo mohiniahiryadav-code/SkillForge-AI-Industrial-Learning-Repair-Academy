@@ -22,6 +22,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeWorkflowStep, setActiveWorkflowStep] = useState(0);
 
   useEffect(() => {
     api
@@ -180,7 +181,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* 4-Card Frosted Feature Strip (matching reference image bottom bar) */}
+        {/* 4-Card Frosted Feature Strip */}
         <div className="relative z-10 mt-8 rounded-2xl bg-white/75 backdrop-blur-md border border-white p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Link to="/live-lab" className="flex items-start gap-3.5 p-2 rounded-xl hover:bg-white/80 transition-colors">
             <div className="w-10 h-10 rounded-xl bg-[#F4F4F2] border border-[#E5E5E2] flex items-center justify-center shrink-0">
@@ -223,6 +224,9 @@ export default function Dashboard() {
           </Link>
         </div>
       </motion.div>
+
+      {/* Interactive "How SkillForge AI Works" Pipeline */}
+      <HowItWorksPipeline activeStep={activeWorkflowStep} onSelect={setActiveWorkflowStep} />
 
       {/* Continue Learning & Repair Procedures */}
       <div className="grid lg:grid-cols-3 gap-6">
@@ -383,6 +387,120 @@ export default function Dashboard() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+const WORKFLOW_STEPS = [
+  {
+    num: '01',
+    title: 'Smart Glasses Live Feed',
+    short: 'ESP32-CAM Port 80 MJPEG',
+    desc: 'Workers wear AI Thinker ESP32-CAM smart glasses streaming live first-person video over Wi-Fi or an HTTPS Gateway. Trainers watch in real time, capture frames, record WebM demonstrations, and send repair instructions.',
+    to: '/live-lab',
+    cta: 'Open Live & Smart Glasses Lab',
+    highlights: ['Live MJPEG Stream (10.214.29.45)', 'Frame Capture & WebM Recording', 'Trainer Repair Instructions'],
+  },
+  {
+    num: '02',
+    title: '3D Machine & Knowledge Bank',
+    short: '12 Machines · 55+ Components',
+    desc: 'Rotate interactive Three.js 3D models (Induction Motor, Conveyor, Hydraulic Press, Pneumatic Station, CNC) and search the Knowledge Bank by symptom like "Conveyor belt is not moving" to see causes and LOTO steps.',
+    to: '/knowledge-bank',
+    cta: 'Explore Knowledge Bank',
+    highlights: ['Symptom & Fault-Code Search', 'Interactive 3D Component Inspection', 'Tools & Safety Requirements'],
+  },
+  {
+    num: '03',
+    title: 'ForgeAI Repair Assistant',
+    short: 'Grounded AI + LOTO Safety',
+    desc: 'Ask ForgeAI any question or submit a smart-glasses snapshot. It retrieves verified procedures from MongoDB, enforces Lockout/Tagout (LOTO) rules, and links directly to relevant machine manuals and training videos.',
+    to: '/ai-assistant',
+    cta: 'Ask ForgeAI Assistant',
+    highlights: ['Beginner & Advanced Modes', 'Smart-Glasses Image Analysis', 'Zero-Bypass LOTO Safety Policy'],
+  },
+  {
+    num: '04',
+    title: 'Academy & Repair Simulator',
+    short: 'Guided Courses & 8-Step Sim',
+    desc: 'Workers complete structured video courses (like Industrial Motor Maintenance) and practice safe fault isolation in the interactive Step-by-Step Repair Simulator before touching live factory equipment.',
+    to: '/simulator',
+    cta: 'Launch Repair Simulator',
+    highlights: ['Structured Video Chapters', '8-Step Troubleshooting Simulator', 'Real-Time Progress Tracking'],
+  },
+];
+
+function HowItWorksPipeline({ activeStep, onSelect }) {
+  const current = WORKFLOW_STEPS[activeStep] || WORKFLOW_STEPS[0];
+  return (
+    <div className="industrial-card p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#FF5A1F] font-semibold">
+            INTERACTIVE SYSTEM ARCHITECTURE
+          </span>
+          <h2 className="text-xl font-bold text-[#0A0A0A]">How SkillForge AI Works</h2>
+        </div>
+        <span className="text-xs text-muted">Click any stage below to inspect &amp; launch</span>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {WORKFLOW_STEPS.map((step, idx) => {
+          const active = idx === activeStep;
+          return (
+            <motion.button
+              key={step.num}
+              type="button"
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => onSelect(idx)}
+              className={`text-left p-4 rounded-2xl border transition-all relative ${
+                active
+                  ? 'bg-[#0A0A0A] text-white border-[#0A0A0A] shadow-md'
+                  : 'bg-background text-ink border-[#E5E5E2] hover:border-[#0A0A0A]'
+              }`}
+            >
+              <div className={`text-[11px] font-mono font-bold ${active ? 'text-[#FF5A1F]' : 'text-muted'}`}>
+                STEP {step.num}
+              </div>
+              <div className="font-bold text-sm mt-1">{step.title}</div>
+              <div className={`text-[11px] mt-0.5 ${active ? 'text-white/70' : 'text-muted'}`}>{step.short}</div>
+            </motion.button>
+          );
+        })}
+      </div>
+
+      <motion.div
+        key={current.num}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25 }}
+        className="p-5 rounded-2xl bg-background border border-[#E5E5E2] flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div className="space-y-2 max-w-2xl">
+          <div className="text-xs font-mono text-[#FF5A1F] font-semibold">
+            STAGE {current.num} · {current.title.toUpperCase()}
+          </div>
+          <p className="text-sm text-ink leading-relaxed">{current.desc}</p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {current.highlights.map((h) => (
+              <span key={h} className="px-3 py-1 rounded-full bg-white border border-[#DCDCD7] text-[11px] font-medium text-ink">
+                {h}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <Link
+          to={current.to}
+          className="inline-flex items-center gap-2.5 pl-5 pr-2 py-2 rounded-full bg-[#FF5A1F] text-white text-xs font-semibold hover:bg-[#E04812] transition-colors shrink-0 self-start lg:self-center"
+        >
+          <span>{current.cta}</span>
+          <span className="w-7 h-7 rounded-full bg-white text-[#FF5A1F] flex items-center justify-center">
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </span>
+        </Link>
+      </motion.div>
     </div>
   );
 }
