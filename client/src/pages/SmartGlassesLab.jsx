@@ -28,25 +28,29 @@ const DEFAULT_GLASSES_CONFIG = {
   deviceType: 'smart_glasses',
   location: 'Worker First-Person Wearable Headset',
   ipAddress: '10.214.29.45',
-  port: 81,
-  streamEndpoint: '/stream',
-  snapshotEndpoint: '/capture',
-  streamUrl: 'http://10.214.29.45:81/stream',
-  snapshotUrl: 'http://10.214.29.45/capture',
+  port: 80,
+  streamEndpoint: '/',
+  snapshotEndpoint: '',
+  streamUrl: 'http://10.214.29.45/',
+  snapshotUrl: '',
   controlUrl: 'http://10.214.29.45/',
   gatewayUrl: '',
   useProxy: false,
 };
+
+const TEMP_TUNNEL_PATTERNS = ['trycloudflare.com', 'ngrok', 'loca.lt', 'serveo.net'];
 
 export default function SmartGlassesLab() {
   const [device, setDevice] = useState(null);
   const [config, setConfig] = useState(DEFAULT_GLASSES_CONFIG);
   const [loadingInit, setLoadingInit] = useState(true);
 
-  // Genuine stream & connection states (never faked)
-  const [connStatus, setConnStatus] = useState('disconnected'); // disconnected | connecting | connected | error
+  // Three separate, genuine statuses (never faked)
+  const [cameraReachability, setCameraReachability] = useState('unknown'); // unknown | reachable | unreachable
+  const [gatewayAvailability, setGatewayAvailability] = useState('not_configured'); // not_configured | unknown | available | unavailable
+  const [streamPlayback, setStreamPlayback] = useState('stopped'); // stopped | loading | playing | error
+
   const [streamActive, setStreamActive] = useState(false);
-  const [streamLoading, setStreamLoading] = useState(false);
   const [streamUrlActive, setStreamUrlActive] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
@@ -70,7 +74,9 @@ export default function SmartGlassesLab() {
 
   // ForgeAI Snapshot Analysis
   const [selectedSnapshot, setSelectedSnapshot] = useState('');
-  const [aiQuestion, setAiQuestion] = useState('Identify the equipment components in this smart-glasses view and list safety/LOTO checks.');
+  const [aiQuestion, setAiQuestion] = useState(
+    'Identify the equipment components in this smart-glasses view and list safety/LOTO checks.'
+  );
   const [aiMode, setAiMode] = useState('beginner');
   const [aiAnalyzing, setAiAnalyzing] = useState(false);
   const [aiResult, setAiResult] = useState(null);
@@ -83,6 +89,7 @@ export default function SmartGlassesLab() {
   const chunksRef = useRef([]);
 
   const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
+  const isTempTunnel = TEMP_TUNNEL_PATTERNS.some((p) => (config.gatewayUrl || '').toLowerCase().includes(p));
 
   useEffect(() => {
     initSmartGlasses();
@@ -104,22 +111,33 @@ export default function SmartGlassesLab() {
       if (!cam) {
         const created = await api.post('/cameras', DEFAULT_GLASSES_CONFIG);
         cam = created.camera;
+      } else if (cam.streamUrl === 'http://10.214.29.45:81/stream') {
+        // Migrate legacy :81/stream record to actual port 80 http://10.214.29.45/ hardware config
+        const migrated = await api.put(`/cameras/${cam._id}`, {
+          ...DEFAULT_GLASSES_CONFIG,
+          gatewayUrl: cam.gatewayUrl || '',
+        });
+        cam = migrated.camera;
       }
+
       setDevice(cam);
       setConfig({
         name: cam.name || DEFAULT_GLASSES_CONFIG.name,
         deviceType: 'smart_glasses',
         location: cam.location || DEFAULT_GLASSES_CONFIG.location,
         ipAddress: cam.ipAddress || '10.214.29.45',
-        port: cam.port || 81,
-        streamEndpoint: cam.streamEndpoint || '/stream',
-        snapshotEndpoint: cam.snapshotEndpoint || '/capture',
-        streamUrl: cam.streamUrl || 'http://10.214.29.45:81/stream',
-        snapshotUrl: cam.snapshotUrl || 'http://10.214.29.45/capture',
+        port: cam.port || 80,
+        streamEndpoint: cam.streamEndpoint || '/',
+        snapshotEndpoint: cam.snapshotEndpoint || '',
+        streamUrl: cam.streamUrl || 'http://10.214.29.45/',
+        snapshotUrl: cam.snapshotUrl || '',
         controlUrl: cam.controlUrl || 'http://10.214.29.45/',
         gatewayUrl: cam.gatewayUrl || '',
         useProxy: Boolean(cam.useProxy),
       });
+      setCameraReachability(cam.cameraReachability || 'unknown');
+      setGatewayAvailability(cam.gatewayUrl ? cam.gatewayAvailability || 'unknown' : 'not_configured');
+      setStreamPlayback('stopped');
     } catch (err) {
       setErrorMsg(`Failed to load smart glasses config: ${err.message}`);
     } finally {
@@ -136,13 +154,20 @@ export default function SmartGlassesLab() {
     }
   }
 
+  // Save configuration persistently WITHOUT marking the camera connected!
   async function saveDeviceConfig(e) {
     if (e) e.preventDefault();
     if (!device) return null;
+    setErrorMsg('');
     const res = await api.put(`/cameras/${device._id}`, config);
-    setDevice(res.camera);
-    setStatusMsg('Smart glasses configuration saved to MongoDB.');
-    return res.camera;
+    const updated = res.camera;
+    setDevice(updated);
+    setCameraReachability(updated.cameraReachability || 'unknown');
+    setGatewayAvailability(updated.gatewayUrl ? updated.gatewayAvailability || 'unknown' : 'not_configured');
+    setStreamPlayback('stopped');
+    setStreamActive(false);
+    setStatusMsg('Device settings saved to MongoDB. Click "Connect & Stream" to verify live reachability.');
+    return updated;
   }
 
   function buildEffectiveStreamUrl() {
@@ -151,10 +176,11 @@ export default function SmartGlassesLab() {
       return `${API_BASE}/cameras/${device._id}/proxy/stream?token=${encodeURIComponent(token || '')}&t=${Date.now()}`;
     }
     if (config.gatewayUrl && config.gatewayUrl.trim()) {
-      const gw = config.gatewayUrl.trim().replace(/\/+$/, '');
-      return `${gw}/stream?t=${Date.now()}`;
+      const gw = config.gatewayUrl.trim();
+      const sep = gw.includes('?') ? '&' : '?';
+      return `${gw}${sep}t=${Date.now()}`;
     }
-    const base = (config.streamUrl || 'http://10.214.29.45:81/stream').trim();
+    const base = (config.streamUrl || 'http://10.214.29.45/').trim();
     const sep = base.includes('?') ? '&' : '?';
     return `${base}${sep}t=${Date.now()}`;
   }
@@ -162,38 +188,46 @@ export default function SmartGlassesLab() {
   async function handleConnect() {
     setErrorMsg('');
     setStatusMsg('');
-    setConnStatus('connecting');
-    setStreamLoading(true);
+    setStreamPlayback('loading');
 
     try {
-      await saveDeviceConfig();
+      const savedCam = await saveDeviceConfig();
+      const camId = savedCam?._id || device?._id;
+      setStatusMsg('');
 
-      // If using backend proxy (or remote gateway), probe via backend first
-      if (config.useProxy && device) {
-        const probe = await api.post(`/cameras/${device._id}/test`, {});
-        setDevice(probe.camera);
-        if (!probe.connected) {
-          throw new Error(probe.message || 'Camera unreachable via gateway/proxy.');
-        }
-      }
-
-      // Check HTTPS mixed-content block before attempting direct http:// LAN stream
+      // Check mixed-content restriction before attempting direct http:// stream on HTTPS page
       const targetUrl = buildEffectiveStreamUrl();
       if (isHttpsPage && targetUrl.startsWith('http://')) {
-        setConnStatus('error');
-        setStreamLoading(false);
+        setCameraReachability('unknown');
+        setStreamPlayback('error');
         setStreamActive(false);
         setErrorMsg(
-          `Blocked by browser HTTPS Mixed-Content Policy: This page is loaded over HTTPS, so the browser cannot directly open "${config.streamUrl}". Run SkillForge AI locally over HTTP (http://localhost:5173) for direct LAN testing, OR enter a Secure HTTPS Gateway URL above.`
+          `HTTPS Mixed-Content Blocked: This browser page is served over HTTPS, so it cannot directly load "${config.streamUrl}" over insecure HTTP. Configure an authenticated HTTPS Gateway URL above (e.g. a reverse proxy on your LAN) OR open SkillForge AI locally over HTTP (http://localhost:5173) on the same network as 10.214.29.45.`
         );
         return;
+      }
+
+      // If using backend proxy or gateway probe, run server-side reachability check
+      if (config.useProxy && camId) {
+        try {
+          const probe = await api.post(`/cameras/${camId}/test`, {});
+          setDevice(probe.camera);
+          setCameraReachability(probe.cameraReachability || 'unknown');
+          setGatewayAvailability(probe.gatewayAvailability || 'not_configured');
+        } catch (probeErr) {
+          const data = probeErr.data || {};
+          if (data.cameraReachability) setCameraReachability(data.cameraReachability);
+          if (data.gatewayAvailability) setGatewayAvailability(data.gatewayAvailability);
+          throw new Error(probeErr.message || 'Stream probe failed');
+        }
+      } else if (config.gatewayUrl && config.gatewayUrl.trim()) {
+        setGatewayAvailability('unknown');
       }
 
       setStreamUrlActive(targetUrl);
       setStreamActive(true);
     } catch (err) {
-      setConnStatus('error');
-      setStreamLoading(false);
+      setStreamPlayback('error');
       setStreamActive(false);
       setErrorMsg(err.message);
     }
@@ -202,15 +236,14 @@ export default function SmartGlassesLab() {
   async function handleDisconnect() {
     if (recording) stopRecording();
     setStreamActive(false);
-    setStreamLoading(false);
     setStreamUrlActive('');
-    setConnStatus('disconnected');
+    setStreamPlayback('stopped');
     setErrorMsg('');
     if (device) {
       const res = await api.post(`/cameras/${device._id}/disconnect`, {});
       setDevice(res.camera);
     }
-    setStatusMsg('Smart glasses disconnected.');
+    setStatusMsg('Smart glasses stream stopped.');
   }
 
   async function handleStartSession() {
@@ -224,7 +257,7 @@ export default function SmartGlassesLab() {
     setSession(res.session);
     setElapsed(0);
     setSessionNotes('');
-    setStatusMsg('Smart-glasses training session started.');
+    setStatusMsg('Authenticated smart-glasses training session started.');
   }
 
   async function handleSaveAndStopSession() {
@@ -269,7 +302,9 @@ export default function SmartGlassesLab() {
     setErrorMsg('');
     try {
       let blob = null;
-      if (config.useProxy && device) {
+      const hasSnapshotEndpoint = Boolean((config.snapshotUrl || '').trim());
+
+      if (hasSnapshotEndpoint && config.useProxy && device) {
         const token = getToken();
         const resp = await fetch(`${API_BASE}/cameras/${device._id}/proxy/snapshot`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -279,33 +314,36 @@ export default function SmartGlassesLab() {
           throw new Error(data.message || `Snapshot endpoint returned HTTP ${resp.status}`);
         }
         blob = await resp.blob();
+      } else if (hasSnapshotEndpoint && !config.useProxy) {
+        const resp = await fetch(config.snapshotUrl.trim(), { mode: 'cors' });
+        if (!resp.ok) throw new Error(`Snapshot endpoint returned HTTP ${resp.status}`);
+        blob = await resp.blob();
       } else {
-        // Direct LAN capture from http://10.214.29.45/capture
-        const snapTarget =
-          config.gatewayUrl && config.gatewayUrl.trim()
-            ? `${config.gatewayUrl.trim().replace(/\/+$/, '')}/capture`
-            : config.snapshotUrl || 'http://10.214.29.45/capture';
-
-        try {
-          const resp = await fetch(snapTarget, { mode: 'cors' });
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          blob = await resp.blob();
-        } catch {
-          // Fallback: capture current frame from active MJPEG <img> onto canvas if CORS headers are absent on ESP32
-          if (!streamActive || !imgRef.current) {
-            throw new Error(
-              `Could not fetch snapshot from ${snapTarget}. Ensure the smart glasses are connected on the same network.`
-            );
-          }
-          const canvas = canvasRef.current;
-          canvas.width = imgRef.current.naturalWidth || 640;
-          canvas.height = imgRef.current.naturalHeight || 480;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(imgRef.current, 0, 0, canvas.width, canvas.height);
-          blob = await new Promise((resolve, reject) =>
-            canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Canvas frame export blocked by browser CORS.'))), 'image/jpeg', 0.92)
+        // Snapshot endpoint not implemented yet on ESP32-CAM: capture current live MJPEG frame via canvas
+        if (!streamActive || streamPlayback !== 'playing' || !imgRef.current) {
+          throw new Error(
+            'Snapshot endpoint is not implemented yet on the camera. Start the live MJPEG stream first to capture a frame.'
           );
         }
+        const canvas = canvasRef.current;
+        canvas.width = imgRef.current.naturalWidth || 640;
+        canvas.height = imgRef.current.naturalHeight || 480;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(imgRef.current, 0, 0, canvas.width, canvas.height);
+        blob = await new Promise((resolve, reject) =>
+          canvas.toBlob(
+            (b) =>
+              b
+                ? resolve(b)
+                : reject(
+                    new Error(
+                      'Browser blocked exporting the cross-origin MJPEG frame. Route stream through the HTTPS Gateway/Proxy or implement a CORS-enabled snapshot endpoint.'
+                    )
+                  ),
+            'image/jpeg',
+            0.92
+          )
+        );
       }
 
       const fd = new FormData();
@@ -318,15 +356,15 @@ export default function SmartGlassesLab() {
         const updated = await api.put(`/cameras/sessions/${session._id}`, { snapshotUrl: saved.snapshotUrl });
         setSession(updated.session);
       }
-      setStatusMsg('Snapshot captured and saved to session.');
+      setStatusMsg('Snapshot captured and saved.');
     } catch (err) {
       setErrorMsg(`Snapshot capture failed: ${err.message}`);
     }
   }
 
   function startRecording() {
-    if (!streamActive || !imgRef.current) {
-      setErrorMsg('Connect to the live smart-glasses stream before recording.');
+    if (!streamActive || streamPlayback !== 'playing' || !imgRef.current) {
+      setErrorMsg('Start live MJPEG stream playback before recording.');
       return;
     }
     try {
@@ -451,61 +489,46 @@ export default function SmartGlassesLab() {
             Smart Glasses Lab (AI Thinker ESP32-CAM)
           </h1>
           <p className="text-sm text-muted mt-1">
-            First-person wireless ESP32-CAM live streaming, trainer repair guidance, snapshot capture, and ForgeAI inspection.
+            First-person wireless ESP32-CAM MJPEG streaming, trainer guidance, and ForgeAI inspection.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span
-            className={`badge-pill font-mono uppercase px-3 py-1 ${
-              connStatus === 'connected'
-                ? 'bg-emerald-100 text-emerald-800'
-                : connStatus === 'connecting'
-                ? 'bg-accent/25 text-ink'
-                : connStatus === 'error'
-                ? 'bg-danger/15 text-danger'
-                : 'bg-[#E6EBE4] text-muted'
-            }`}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                connStatus === 'connected'
-                  ? 'bg-emerald-500 animate-pulse'
-                  : connStatus === 'connecting'
-                  ? 'bg-accent animate-ping'
-                  : connStatus === 'error'
-                  ? 'bg-danger'
-                  : 'bg-muted'
-              }`}
-            />
-            {connStatus}
-          </span>
-          {config.controlUrl && !isHttpsPage && (
-            <a
-              href={config.controlUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-outline text-xs py-1.5 px-3"
-            >
-              ESP32 Control <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-        </div>
+        {config.controlUrl && !isHttpsPage && (
+          <a href={config.controlUrl} target="_blank" rel="noreferrer" className="btn-outline text-xs py-1.5 px-3">
+            Open Camera Feed Tab <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        )}
       </div>
 
-      {/* Network & HTTPS Remote Gateway Notice */}
+      {/* Separate Status Telemetry Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <StatusCard label="Camera Reachability" value={cameraReachability} />
+        <StatusCard label="HTTPS Gateway Availability" value={gatewayAvailability} />
+        <StatusCard label="Stream Playback" value={streamPlayback} />
+      </div>
+
+      {/* Security & Network Handling Notice */}
       <div className="p-4 rounded-xl bg-primary/5 border border-primary/20 text-xs text-ink flex items-start gap-3">
         <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <div className="font-bold">Local Network &amp; HTTPS Remote Gateway Handling</div>
+          <div className="font-bold">Authenticated Access &amp; Network Security</div>
           <p className="text-muted leading-relaxed">
-            Private LAN IP addresses (such as <code className="font-mono text-ink">10.214.29.45</code>) require the browser and ESP32-CAM to be on a reachable network.
+            All Smart Glasses sessions and gateway proxy routes require authenticated JWT access, and Wi-Fi credentials are never exposed.
             {isHttpsPage
-              ? ' Because you are currently viewing SkillForge AI over HTTPS, browsers block direct http:// LAN streams — run locally over HTTP for direct LAN testing, or configure a Secure HTTPS Gateway URL below for remote access without exposing private credentials.'
-              : ' You are running over local HTTP — Direct Local-Network streaming connects straight to your ESP32-CAM.'}
+              ? ' Because this site is running over HTTPS, browsers block direct http://10.214.29.45/ mixed content. Configure a dedicated HTTPS Gateway URL below for remote streaming, or run locally over HTTP on the same LAN.'
+              : ' Local HTTP detected — direct LAN streaming connects to your configured MJPEG URL.'}
           </p>
         </div>
       </div>
+
+      {isTempTunnel && (
+        <div className="p-3 rounded-lg bg-accent/20 border border-accent text-ink text-xs flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>Temporary Tunnel Detected:</strong> Avoid relying on temporary tunnel URLs as permanent production configuration; use a persistent authenticated reverse proxy/gateway for production deployments.
+          </span>
+        </div>
+      )}
 
       {statusMsg && (
         <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{statusMsg}</div>
@@ -518,44 +541,46 @@ export default function SmartGlassesLab() {
       )}
 
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Left 2 Columns: Stream Config, Live Feed, Recording, ForgeAI Image Analysis */}
+        {/* Left 2 Columns */}
         <div className="lg:col-span-2 space-y-5">
           {/* Device Configuration Card */}
           <form onSubmit={saveDeviceConfig} className="industrial-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold text-ink text-sm">ESP32-CAM Smart Glasses Endpoints</h2>
+              <h2 className="font-bold text-ink text-sm">ESP32-CAM Smart Glasses Configuration</h2>
               <button type="submit" className="btn-outline text-xs py-1.5 px-3">
-                <Save className="w-3.5 h-3.5" /> Save Config
+                <Save className="w-3.5 h-3.5" /> Save Settings
               </button>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-semibold text-muted mb-1">MJPEG Stream URL</label>
+                <label className="block font-semibold text-muted mb-1">MJPEG Stream URL (Port 80)</label>
                 <input
                   value={config.streamUrl}
                   onChange={(e) => setConfig({ ...config, streamUrl: e.target.value })}
-                  placeholder="http://10.214.29.45:81/stream"
-                  className="input-field font-mono"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-muted mb-1">Snapshot URL</label>
-                <input
-                  value={config.snapshotUrl}
-                  onChange={(e) => setConfig({ ...config, snapshotUrl: e.target.value })}
-                  placeholder="http://10.214.29.45/capture"
+                  placeholder="http://10.214.29.45/"
                   className="input-field font-mono"
                 />
               </div>
               <div>
                 <label className="block font-semibold text-muted mb-1">
-                  Secure HTTPS Gateway URL <span className="font-normal">(optional for remote HTTPS)</span>
+                  Snapshot Endpoint <span className="font-normal">(optional — leave blank if unimplemented)</span>
+                </label>
+                <input
+                  value={config.snapshotUrl}
+                  onChange={(e) => setConfig({ ...config, snapshotUrl: e.target.value })}
+                  placeholder="Not implemented yet"
+                  className="input-field font-mono"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-muted mb-1">
+                  HTTPS Gateway URL <span className="font-normal">(for remote HTTPS streaming)</span>
                 </label>
                 <input
                   value={config.gatewayUrl}
                   onChange={(e) => setConfig({ ...config, gatewayUrl: e.target.value })}
-                  placeholder="https://your-secure-gateway.example.com"
+                  placeholder="https://gateway.yourdomain.com/stream"
                   className="input-field font-mono"
                 />
               </div>
@@ -567,7 +592,7 @@ export default function SmartGlassesLab() {
                     onChange={(e) => setConfig({ ...config, useProxy: e.target.checked })}
                     className="accent-primary"
                   />
-                  Route stream/snapshot through Backend Proxy
+                  Stream through authenticated Backend Proxy
                 </label>
               </div>
             </div>
@@ -576,16 +601,16 @@ export default function SmartGlassesLab() {
               <button
                 type="button"
                 onClick={handleConnect}
-                disabled={connStatus === 'connecting'}
+                disabled={streamPlayback === 'loading'}
                 className="btn-primary text-xs py-2"
               >
                 <Wifi className="w-4 h-4" />
-                {connStatus === 'connecting' ? 'Connecting...' : 'Connect Stream'}
+                {streamPlayback === 'loading' ? 'Connecting...' : 'Connect & Stream'}
               </button>
               <button type="button" onClick={handleDisconnect} className="btn-outline text-xs py-2">
                 <WifiOff className="w-4 h-4" /> Disconnect
               </button>
-              {connStatus === 'error' && (
+              {streamPlayback === 'error' && (
                 <button type="button" onClick={handleConnect} className="btn-accent text-xs py-2">
                   <RefreshCw className="w-4 h-4" /> Reconnect
                 </button>
@@ -598,10 +623,10 @@ export default function SmartGlassesLab() {
             <div className="aspect-video relative flex items-center justify-center">
               {streamActive && streamUrlActive ? (
                 <>
-                  {streamLoading && (
+                  {streamPlayback === 'loading' && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/60 z-10 text-xs font-mono">
                       <RefreshCw className="w-5 h-5 animate-spin mr-2 text-accent" />
-                      Connecting to ESP32-CAM Smart Glasses stream...
+                      Loading MJPEG stream from {config.gatewayUrl || config.streamUrl}...
                     </div>
                   )}
                   <img
@@ -609,15 +634,17 @@ export default function SmartGlassesLab() {
                     src={streamUrlActive}
                     alt="Smart Glasses Live MJPEG Feed"
                     onLoad={() => {
-                      setStreamLoading(false);
-                      setConnStatus('connected');
+                      setStreamPlayback('playing');
+                      if (config.gatewayUrl) setGatewayAvailability('available');
+                      else setCameraReachability('reachable');
                     }}
                     onError={() => {
-                      setStreamLoading(false);
                       setStreamActive(false);
-                      setConnStatus('error');
+                      setStreamPlayback('error');
+                      if (config.gatewayUrl) setGatewayAvailability('unavailable');
+                      else setCameraReachability('unreachable');
                       setErrorMsg(
-                        `Unable to load MJPEG stream from ${config.gatewayUrl || config.streamUrl}. Confirm the ESP32-CAM is powered on, reachable on your network, and not blocked by another open stream tab.`
+                        `Stream playback failed from ${config.gatewayUrl || config.streamUrl}. Verify the ESP32-CAM is powered on, on a reachable network, and not locked by another open browser tab.`
                       );
                     }}
                     className="w-full h-full object-contain"
@@ -627,11 +654,11 @@ export default function SmartGlassesLab() {
                 <div className="p-8 text-center max-w-md space-y-3">
                   <Glasses className="w-12 h-12 mx-auto text-white/30" />
                   <div className="font-semibold text-base">
-                    {connStatus === 'error' ? 'Smart Glasses Stream Unreachable' : 'Smart Glasses Disconnected'}
+                    {streamPlayback === 'error' ? 'Stream Unavailable' : 'Stream Stopped'}
                   </div>
                   <p className="text-xs text-white/70 leading-relaxed">
-                    Click <strong>Connect Stream</strong> to load the live feed from{' '}
-                    <code className="text-accent">{config.streamUrl}</code>. No simulated or fake footage is ever shown.
+                    Target MJPEG URL: <code className="text-accent">{config.gatewayUrl || config.streamUrl}</code>.
+                    Click <strong>Connect &amp; Stream</strong> to start live video. Simulated footage is never displayed.
                   </p>
                 </div>
               )}
@@ -651,17 +678,17 @@ export default function SmartGlassesLab() {
                   onClick={captureSnapshot}
                   className="px-3 py-2 rounded-lg bg-accent text-ink text-xs font-semibold flex items-center gap-1.5 hover:brightness-95"
                 >
-                  <Camera className="w-3.5 h-3.5" /> Capture Snapshot
+                  <Camera className="w-3.5 h-3.5" /> Capture Frame
                 </button>
 
                 {!recording ? (
                   <button
                     type="button"
                     onClick={startRecording}
-                    disabled={!streamActive}
+                    disabled={streamPlayback !== 'playing'}
                     className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 text-xs font-medium flex items-center gap-1.5"
                   >
-                    <CircleDot className="w-3.5 h-3.5 text-danger" /> Record Video
+                    <CircleDot className="w-3.5 h-3.5 text-danger" /> Record WebM
                   </button>
                 ) : (
                   <button
@@ -721,7 +748,7 @@ export default function SmartGlassesLab() {
           {/* Captured Snapshots Gallery */}
           {snapshots.length > 0 && (
             <div className="industrial-card p-4 space-y-3">
-              <h3 className="font-bold text-sm text-ink">Captured Session Snapshots ({snapshots.length})</h3>
+              <h3 className="font-bold text-sm text-ink">Captured Session Frames ({snapshots.length})</h3>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {snapshots.map((url, idx) => (
                   <button
@@ -760,10 +787,10 @@ export default function SmartGlassesLab() {
               {selectedSnapshot ? (
                 <div className="flex items-center gap-3 p-2.5 rounded-lg bg-background border border-[#E6EBE4]">
                   <img src={assetUrl(selectedSnapshot)} alt="Selected" className="w-20 h-14 object-cover rounded" />
-                  <div className="text-xs text-muted">Selected snapshot ready for ForgeAI inspection.</div>
+                  <div className="text-xs text-muted">Selected frame ready for ForgeAI inspection.</div>
                 </div>
               ) : (
-                <div className="text-xs text-muted">Capture a snapshot above to inspect it with ForgeAI.</div>
+                <div className="text-xs text-muted">Capture a frame above to inspect it with ForgeAI.</div>
               )}
 
               <div className="flex gap-2">
@@ -809,7 +836,7 @@ export default function SmartGlassesLab() {
           </div>
         </div>
 
-        {/* Right Column: Smart Glasses Training Session, Instructions, Observations, History */}
+        {/* Right Column: Training Session, Instructions, Observations, History */}
         <div className="space-y-5">
           <div className="industrial-card p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -830,11 +857,10 @@ export default function SmartGlassesLab() {
 
             {!session ? (
               <p className="text-xs text-muted">
-                Start a session to send live repair instructions to the worker, record timestamped observations, and save snapshots to MongoDB.
+                Start an authenticated session to send live repair instructions, record timestamped observations, and save snapshots to MongoDB.
               </p>
             ) : (
               <div className="space-y-4 text-xs">
-                {/* Send Repair Instructions */}
                 <div>
                   <div className="font-semibold text-ink mb-1.5">Live Repair Instructions</div>
                   <form onSubmit={handleSendInstruction} className="flex gap-1.5 mb-2">
@@ -858,7 +884,6 @@ export default function SmartGlassesLab() {
                   </div>
                 </div>
 
-                {/* Timestamped Observations */}
                 <div>
                   <div className="font-semibold text-ink mb-1.5 flex items-center gap-1.5">
                     <Clock className="w-4 h-4 text-primary" /> Timestamped Observations
@@ -886,7 +911,6 @@ export default function SmartGlassesLab() {
                   </div>
                 </div>
 
-                {/* Session Notes */}
                 <div className="space-y-2">
                   <div className="font-semibold text-ink">Session Notes</div>
                   <textarea
@@ -917,7 +941,7 @@ export default function SmartGlassesLab() {
                   <div key={ps._id} className="p-3 rounded-lg bg-background border border-[#E6EBE4] text-xs space-y-1">
                     <div className="font-semibold text-ink">{ps.title}</div>
                     <div className="text-muted font-mono">
-                      {new Date(ps.startTime).toLocaleString()} • {ps.snapshotUrls?.length || 0} snapshots •{' '}
+                      {new Date(ps.startTime).toLocaleString()} • {ps.snapshotUrls?.length || 0} frames •{' '}
                       {ps.observations?.length || 0} notes
                     </div>
                   </div>
@@ -927,6 +951,38 @@ export default function SmartGlassesLab() {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function StatusCard({ label, value }) {
+  const isGood = ['reachable', 'available', 'playing'].includes(value);
+  const isWarn = ['loading', 'unknown'].includes(value);
+  const isBad = ['unreachable', 'unavailable', 'error'].includes(value);
+
+  const badgeClass = isGood
+    ? 'bg-emerald-100 text-emerald-800'
+    : isBad
+    ? 'bg-danger/15 text-danger'
+    : isWarn
+    ? 'bg-accent/25 text-ink'
+    : 'bg-[#E6EBE4] text-muted';
+
+  const dotClass = isGood
+    ? 'bg-emerald-500'
+    : isBad
+    ? 'bg-danger'
+    : isWarn
+    ? 'bg-accent'
+    : 'bg-muted';
+
+  return (
+    <div className="industrial-card px-4 py-3 flex items-center justify-between gap-2">
+      <span className="text-xs font-medium text-muted">{label}</span>
+      <span className={`badge-pill font-mono uppercase text-[11px] ${badgeClass}`}>
+        <span className={`w-2 h-2 rounded-full ${dotClass}`} />
+        {value.replace('_', ' ')}
+      </span>
     </div>
   );
 }

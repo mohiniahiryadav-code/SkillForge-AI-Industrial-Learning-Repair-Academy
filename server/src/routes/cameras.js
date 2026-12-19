@@ -10,38 +10,32 @@ const router = express.Router();
 
 function resolveStreamUrl(camera) {
   if (camera.gatewayUrl && camera.gatewayUrl.trim()) {
-    const gw = camera.gatewayUrl.trim().replace(/\/+$/, '');
-    const ep = (camera.streamEndpoint || '/stream').startsWith('/') ? camera.streamEndpoint || '/stream' : `/${camera.streamEndpoint}`;
-    return `${gw}${ep}`;
+    return camera.gatewayUrl.trim();
   }
   if (camera.streamUrl && camera.streamUrl.trim()) {
     return camera.streamUrl.trim();
   }
   const host = (camera.ipAddress || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-  const port = camera.port ? `:${camera.port}` : '';
-  const ep = (camera.streamEndpoint || '/stream').startsWith('/') ? camera.streamEndpoint || '/stream' : `/${camera.streamEndpoint}`;
+  const port = camera.port && camera.port !== 80 ? `:${camera.port}` : '';
+  const ep = camera.streamEndpoint ? (camera.streamEndpoint.startsWith('/') ? camera.streamEndpoint : `/${camera.streamEndpoint}`) : '/';
   return `http://${host}${port}${ep}`;
 }
 
 function resolveSnapshotUrl(camera) {
-  if (camera.gatewayUrl && camera.gatewayUrl.trim()) {
-    const gw = camera.gatewayUrl.trim().replace(/\/+$/, '');
-    const ep = (camera.snapshotEndpoint || '/capture').startsWith('/') ? camera.snapshotEndpoint || '/capture' : `/${camera.snapshotEndpoint}`;
-    return `${gw}${ep}`;
-  }
   if (camera.snapshotUrl && camera.snapshotUrl.trim()) {
     return camera.snapshotUrl.trim();
   }
-  const host = (camera.ipAddress || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
-  const port = camera.port && camera.port !== 81 ? `:${camera.port}` : '';
-  const ep = (camera.snapshotEndpoint || '/capture').startsWith('/') ? camera.snapshotEndpoint || '/capture' : `/${camera.snapshotEndpoint}`;
-  return `http://${host}${port}${ep}`;
+  if (camera.snapshotEndpoint && camera.snapshotEndpoint.trim()) {
+    const host = (camera.ipAddress || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    const ep = camera.snapshotEndpoint.startsWith('/') ? camera.snapshotEndpoint : `/${camera.snapshotEndpoint}`;
+    return `http://${host}${ep}`;
+  }
+  return '';
 }
 
 function isValidIpOrHost(value) {
   if (!value || typeof value !== 'string') return false;
-  const cleaned = value.trim();
-  return /^[a-zA-Z0-9.-]{3,100}$/.test(cleaned);
+  return /^[a-zA-Z0-9.-]{3,100}$/.test(value.trim());
 }
 
 function sanitizeHttpUrl(urlStr) {
@@ -51,12 +45,28 @@ function sanitizeHttpUrl(urlStr) {
   try {
     const parsed = new URL(trimmed);
     if (!['http:', 'https:'].includes(parsed.protocol)) return '';
-    // Strip any embedded credentials
     parsed.username = '';
     parsed.password = '';
     return parsed.toString();
   } catch {
     return '';
+  }
+}
+
+async function probeHttpStream(urlStr, timeoutMs = 4000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(urlStr, { method: 'GET', signal: controller.signal });
+    clearTimeout(timeout);
+    const contentType = resp.headers.get('content-type') || '';
+    if (resp.body && typeof resp.body.cancel === 'function') {
+      resp.body.cancel().catch(() => {});
+    }
+    return { ok: resp.ok, status: resp.status, contentType };
+  } catch (err) {
+    clearTimeout(timeout);
+    return { ok: false, error: err.name === 'AbortError' ? `Timed out after ${timeoutMs / 1000}s` : err.message };
   }
 }
 
@@ -101,20 +111,24 @@ router.post('/', protect, async (req, res) => {
       return res.status(400).json({ message: 'Valid camera name and IP address/hostname are required.' });
     }
 
+    const cleanGateway = sanitizeHttpUrl(gatewayUrl);
     const camera = await Camera.create({
       name: name.trim(),
       deviceType: deviceType === 'smart_glasses' ? 'smart_glasses' : 'bench_cam',
       location: location || (deviceType === 'smart_glasses' ? 'Wearable Smart Glasses' : 'Shop Floor Lab'),
       ipAddress: derivedIp.trim(),
-      port: Number(port) || 81,
-      streamEndpoint: streamEndpoint || '/stream',
-      snapshotEndpoint: snapshotEndpoint || '/capture',
-      streamUrl: sanitizeHttpUrl(streamUrl),
+      port: Number(port) || 80,
+      streamEndpoint: streamEndpoint || '/',
+      snapshotEndpoint: snapshotEndpoint || '',
+      streamUrl: sanitizeHttpUrl(streamUrl) || `http://${derivedIp.trim()}/`,
       snapshotUrl: sanitizeHttpUrl(snapshotUrl),
       controlUrl: sanitizeHttpUrl(controlUrl),
-      gatewayUrl: sanitizeHttpUrl(gatewayUrl),
-      useProxy: useProxy !== false,
+      gatewayUrl: cleanGateway,
+      useProxy: Boolean(useProxy),
       status: 'disconnected',
+      cameraReachability: 'unknown',
+      gatewayAvailability: cleanGateway ? 'unknown' : 'not_configured',
+      streamPlayback: 'stopped',
       createdBy: req.user._id,
     });
     res.status(201).json({ camera });
@@ -123,6 +137,7 @@ router.post('/', protect, async (req, res) => {
   }
 });
 
+// Save device settings persistently WITHOUT marking the camera connected!
 router.put('/:id', protect, async (req, res) => {
   try {
     const {
@@ -149,7 +164,10 @@ router.put('/:id', protect, async (req, res) => {
     if (streamUrl !== undefined) camera.streamUrl = sanitizeHttpUrl(streamUrl);
     if (snapshotUrl !== undefined) camera.snapshotUrl = sanitizeHttpUrl(snapshotUrl);
     if (controlUrl !== undefined) camera.controlUrl = sanitizeHttpUrl(controlUrl);
-    if (gatewayUrl !== undefined) camera.gatewayUrl = sanitizeHttpUrl(gatewayUrl);
+    if (gatewayUrl !== undefined) {
+      camera.gatewayUrl = sanitizeHttpUrl(gatewayUrl);
+      camera.gatewayAvailability = camera.gatewayUrl ? 'unknown' : 'not_configured';
+    }
 
     if (ipAddress) {
       if (!isValidIpOrHost(ipAddress)) {
@@ -164,10 +182,15 @@ router.put('/:id', protect, async (req, res) => {
       }
     }
 
-    if (port !== undefined) camera.port = Number(port) || 81;
-    if (streamEndpoint) camera.streamEndpoint = streamEndpoint;
-    if (snapshotEndpoint) camera.snapshotEndpoint = snapshotEndpoint;
+    if (port !== undefined) camera.port = Number(port) || 80;
+    if (streamEndpoint !== undefined) camera.streamEndpoint = streamEndpoint || '/';
+    if (snapshotEndpoint !== undefined) camera.snapshotEndpoint = snapshotEndpoint;
     if (useProxy !== undefined) camera.useProxy = Boolean(useProxy);
+
+    // Saving configuration must never mark a camera as connected
+    camera.status = 'disconnected';
+    camera.cameraReachability = 'unknown';
+    camera.streamPlayback = 'stopped';
 
     await camera.save();
     res.json({ camera });
@@ -185,65 +208,53 @@ router.delete('/:id', protect, authorize('trainer', 'admin'), async (req, res) =
   }
 });
 
-// Genuine connectivity probe — tests snapshot & stream availability before marking connected
+// Genuine connectivity probe — checks camera reachability and HTTPS gateway availability separately
 router.post('/:id/test', protect, async (req, res) => {
   try {
     const camera = await Camera.findById(req.params.id);
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
 
-    const snapUrl = resolveSnapshotUrl(camera);
-    const streamUrl = resolveStreamUrl(camera);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const directUrl =
+      camera.streamUrl && camera.streamUrl.trim()
+        ? camera.streamUrl.trim()
+        : `http://${camera.ipAddress}${camera.port && camera.port !== 80 ? ':' + camera.port : ''}${camera.streamEndpoint || '/'}`;
 
-    try {
-      const response = await fetch(snapUrl, { method: 'GET', signal: controller.signal });
-      clearTimeout(timeout);
+    let gatewayAvailability = camera.gatewayUrl ? 'unknown' : 'not_configured';
+    let gatewayProbe = null;
+    if (camera.gatewayUrl) {
+      gatewayProbe = await probeHttpStream(camera.gatewayUrl, 4500);
+      gatewayAvailability = gatewayProbe.ok ? 'available' : 'unavailable';
+    }
 
-      if (!response.ok) {
-        camera.status = 'error';
-        camera.lastError = `ESP32-CAM responded with HTTP ${response.status} at ${snapUrl}`;
-        await camera.save();
-        return res.status(502).json({
-          connected: false,
-          camera,
-          message: camera.lastError,
-        });
-      }
+    const camProbe = await probeHttpStream(directUrl, 4000);
+    const cameraReachability = camProbe.ok ? 'reachable' : 'unreachable';
 
-      if (response.body && typeof response.body.cancel === 'function') {
-        response.body.cancel().catch(() => {});
-      }
+    camera.cameraReachability = cameraReachability;
+    camera.gatewayAvailability = gatewayAvailability;
 
+    const effectiveOk = camera.gatewayUrl ? gatewayAvailability === 'available' : cameraReachability === 'reachable';
+    if (effectiveOk) {
       camera.status = 'connected';
       camera.lastConnected = new Date();
       camera.lastError = '';
-      await camera.save();
-
-      return res.json({
-        connected: true,
-        camera,
-        resolvedStreamUrl: streamUrl,
-        resolvedSnapshotUrl: snapUrl,
-        message: `Connected to ${camera.name} (${camera.ipAddress})`,
-      });
-    } catch (netErr) {
-      clearTimeout(timeout);
-      const reason =
-        netErr.name === 'AbortError'
-          ? `Connection timed out after 3.5s reaching ${snapUrl}. Ensure the ESP32-CAM is powered on and on the same reachable network (or configure a Secure Gateway URL for cloud deployments).`
-          : `Unreachable (${netErr.message}) at ${snapUrl}. Ensure the server/browser and camera are on a reachable network.`;
-
+    } else {
       camera.status = 'error';
-      camera.lastError = reason;
-      await camera.save();
-
-      return res.status(502).json({
-        connected: false,
-        camera,
-        message: reason,
-      });
+      camera.lastError = camera.gatewayUrl && gatewayProbe && !gatewayProbe.ok
+        ? `HTTPS Gateway unavailable (${gatewayProbe.error || 'HTTP ' + gatewayProbe.status})`
+        : `Camera unreachable at ${directUrl} (${camProbe.error || 'HTTP ' + camProbe.status})`;
     }
+
+    await camera.save();
+
+    return res.status(effectiveOk ? 200 : 502).json({
+      connected: effectiveOk,
+      cameraReachability,
+      gatewayAvailability,
+      camera,
+      message: effectiveOk
+        ? `Verified stream endpoint (${camera.gatewayUrl || directUrl})`
+        : camera.lastError,
+    });
   } catch (err) {
     res.status(500).json({ message: 'Camera test failed', error: err.message });
   }
@@ -253,7 +264,7 @@ router.post('/:id/disconnect', protect, async (req, res) => {
   try {
     const camera = await Camera.findByIdAndUpdate(
       req.params.id,
-      { status: 'disconnected', lastError: '' },
+      { status: 'disconnected', streamPlayback: 'stopped', lastError: '' },
       { new: true }
     );
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
@@ -263,7 +274,7 @@ router.post('/:id/disconnect', protect, async (req, res) => {
   }
 });
 
-// Backend MJPEG stream proxy to solve CORS, hide private IP, & handle HTTPS mixed-content
+// Authenticated MJPEG stream proxy (supports direct LAN or HTTPS gateway URL without exposing private IPs publicly)
 router.get('/:id/proxy/stream', protect, async (req, res) => {
   try {
     const camera = await Camera.findById(req.params.id);
@@ -310,13 +321,19 @@ router.get('/:id/proxy/stream', protect, async (req, res) => {
   }
 });
 
-// Backend snapshot proxy (uses port 80 /capture by default on AI Thinker ESP32-CAM)
+// Authenticated snapshot proxy (returns 400 if snapshot endpoint is not implemented/configured)
 router.get('/:id/proxy/snapshot', protect, async (req, res) => {
   try {
     const camera = await Camera.findById(req.params.id);
     if (!camera) return res.status(404).json({ message: 'Camera not found.' });
 
     const targetUrl = resolveSnapshotUrl(camera);
+    if (!targetUrl) {
+      return res.status(400).json({
+        message: 'Snapshot endpoint is not configured on this camera yet. Capture a frame from the live MJPEG stream instead.',
+      });
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4500);
 
