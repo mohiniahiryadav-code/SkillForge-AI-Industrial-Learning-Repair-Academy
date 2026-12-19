@@ -1,25 +1,22 @@
 import React, { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   Cpu,
   BookOpen,
   GraduationCap,
-  Video,
   Glasses,
   Film,
   Bot,
   Wrench,
-  ClipboardCheck,
   TrendingUp,
-  Award,
   Settings,
   BarChart3,
   ShieldAlert,
   LogOut,
   Menu,
   X,
-  Factory,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -28,14 +25,11 @@ const NAV_ITEMS = [
   { to: '/machines', label: 'Explore Machines', icon: Cpu },
   { to: '/knowledge-bank', label: 'Knowledge Bank', icon: BookOpen },
   { to: '/academy', label: 'Learning Academy', icon: GraduationCap },
-  { to: '/live-lab', label: 'Live Training Lab', icon: Video },
-  { to: '/smart-glasses', label: 'Smart Glasses Lab', icon: Glasses },
+  { to: '/live-lab', label: 'Live & Smart Glasses Lab', icon: Glasses },
   { to: '/video-bank', label: 'Video Data Bank', icon: Film },
   { to: '/ai-assistant', label: 'AI Repair Assistant', icon: Bot },
   { to: '/simulator', label: 'Repair Simulator', icon: Wrench },
-  { to: '/assessments', label: 'Assessments', icon: ClipboardCheck },
   { to: '/progress', label: 'My Progress', icon: TrendingUp },
-  { to: '/certificates', label: 'Certificates', icon: Award },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -53,20 +47,22 @@ export default function Layout() {
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-secondary text-white w-64 select-none">
-      <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-accent flex items-center justify-center text-ink font-bold shadow-sm">
-            <Factory className="w-5 h-5" />
+    <div className="flex flex-col h-full bg-white/95 backdrop-blur-md border-r border-[#E5E5E2] text-ink w-64 select-none">
+      <div className="px-5 py-5 border-b border-[#EEEEEC] flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#0A0A0A] flex items-center justify-center text-white font-bold text-xs tracking-tighter">
+            SF
           </div>
           <div>
-            <div className="font-bold text-base tracking-tight leading-none">SkillForge AI</div>
-            <div className="text-[11px] text-white/65 mt-1 font-mono">INDUSTRIAL ACADEMY</div>
+            <div className="font-bold text-sm tracking-[0.12em] uppercase text-ink leading-none">
+              SKILLFORGE
+            </div>
+            <div className="text-[10px] text-muted mt-1 font-mono tracking-wider">VISION · ACADEMY</div>
           </div>
-        </div>
+        </Link>
         <button
           onClick={() => setMobileOpen(false)}
-          className="lg:hidden p-1 rounded hover:bg-white/10"
+          className="lg:hidden p-1 rounded-full hover:bg-[#F4F4F2]"
           aria-label="Close navigation"
         >
           <X className="w-5 h-5" />
@@ -83,10 +79,10 @@ export default function Layout() {
               end={item.to === '/'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-accent text-ink font-semibold shadow-sm'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#0A0A0A] text-white shadow-sm'
+                    : 'text-muted hover:bg-[#F4F4F2] hover:text-ink'
                 }`
               }
             >
@@ -97,29 +93,29 @@ export default function Layout() {
         })}
 
         {isTrainerOrAdmin && (
-          <div className="pt-4 mt-4 border-t border-white/10 space-y-1">
-            <div className="px-3 pb-1 text-[10px] font-mono uppercase tracking-wider text-accent/90">
+          <div className="pt-4 mt-4 border-t border-[#EEEEEC] space-y-1">
+            <div className="px-3.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-muted">
               {isAdmin ? 'Trainer & Admin' : 'Trainer Studio'}
             </div>
             <NavLink
               to="/analytics"
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                  isActive ? 'bg-accent text-ink font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                  isActive ? 'bg-[#0A0A0A] text-white' : 'text-muted hover:bg-[#F4F4F2] hover:text-ink'
                 }`
               }
             >
               <BarChart3 className="w-4 h-4 shrink-0" />
-              <span>Analytics & Learners</span>
+              <span>Analytics &amp; Learners</span>
             </NavLink>
             {isAdmin && (
               <NavLink
                 to="/admin"
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive ? 'bg-accent text-ink font-semibold' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                    isActive ? 'bg-[#0A0A0A] text-white' : 'text-muted hover:bg-[#F4F4F2] hover:text-ink'
                   }`
                 }
               >
@@ -131,19 +127,19 @@ export default function Layout() {
         )}
       </nav>
 
-      <div className="p-4 border-t border-white/10 bg-black/15">
+      <div className="p-4 border-t border-[#EEEEEC] bg-[#FAFAFA]">
         <div className="flex items-center gap-3 mb-3">
-          <div className="w-9 h-9 rounded-full bg-primary border border-accent/40 flex items-center justify-center font-semibold text-sm text-accent">
+          <div className="w-9 h-9 rounded-full bg-[#0A0A0A] text-white flex items-center justify-center font-semibold text-sm">
             {user?.name?.charAt(0)?.toUpperCase() || 'U'}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold truncate">{user?.name}</div>
-            <div className="text-xs text-white/65 capitalize font-mono">{user?.role}</div>
+            <div className="text-sm font-semibold truncate text-ink">{user?.name}</div>
+            <div className="text-xs text-muted capitalize font-mono">{user?.role}</div>
           </div>
         </div>
         <button
           onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-white/10 hover:bg-danger/80 text-xs font-medium transition-colors"
+          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-full border border-[#DCDCD7] bg-white hover:bg-[#0A0A0A] hover:text-white text-xs font-medium transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           Sign Out
@@ -160,28 +156,56 @@ export default function Layout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-xs" onClick={() => setMobileOpen(false)} />
           <div className="relative z-10">{sidebarContent}</div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="lg:hidden bg-surface border-b border-[#E2E6DF] px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-lg border border-[#D4DBD3] text-ink"
-            aria-label="Open menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <div className="font-bold text-primary flex items-center gap-2">
-            <Factory className="w-4 h-4 text-accent" />
-            SkillForge AI
+        {/* Top Minimal Header */}
+        <header className="bg-background/80 backdrop-blur-md border-b border-[#E5E5E2] px-4 sm:px-8 py-3.5 flex items-center justify-between sticky top-0 z-30">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden p-2 rounded-full border border-[#D4D4CE] bg-white text-ink"
+              aria-label="Open menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-muted">
+              <NavLink to="/" end className={({ isActive }) => (isActive ? 'text-ink font-semibold' : 'hover:text-ink')}>
+                Home
+              </NavLink>
+              <NavLink to="/machines" className={({ isActive }) => (isActive ? 'text-ink font-semibold' : 'hover:text-ink')}>
+                Machines
+              </NavLink>
+              <NavLink to="/live-lab" className={({ isActive }) => (isActive ? 'text-ink font-semibold' : 'hover:text-ink')}>
+                Smart Glasses
+              </NavLink>
+              <NavLink to="/knowledge-bank" className={({ isActive }) => (isActive ? 'text-ink font-semibold' : 'hover:text-ink')}>
+                Knowledge
+              </NavLink>
+              <NavLink to="/ai-assistant" className={({ isActive }) => (isActive ? 'text-ink font-semibold' : 'hover:text-ink')}>
+                ForgeAI
+              </NavLink>
+            </nav>
           </div>
-          <span className="text-xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary capitalize">
-            {user?.role}
-          </span>
+
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:inline-block text-[11px] font-mono px-3 py-1 rounded-full bg-white border border-[#E5E5E2] text-muted capitalize">
+              {user?.role}
+            </span>
+            <Link
+              to="/live-lab"
+              className="inline-flex items-center gap-2 pl-4 pr-1.5 py-1.5 rounded-full bg-[#0A0A0A] text-white text-xs font-medium hover:bg-[#262626] transition-colors"
+            >
+              <span>Live Lab</span>
+              <span className="w-6 h-6 rounded-full bg-white text-[#0A0A0A] flex items-center justify-center">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </span>
+            </Link>
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">

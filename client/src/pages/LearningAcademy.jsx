@@ -8,7 +8,6 @@ import {
   BookOpen,
   Plus,
   ArrowLeft,
-  Award,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -125,13 +124,10 @@ export default function LearningAcademy() {
                 Enroll in Course
               </button>
             ) : (
-              <span className="badge-pill bg-primary/10 text-primary font-mono">
+              <span className="badge-pill bg-[#0A0A0A] text-white font-mono">
                 Progress: {progress.progressPercentage}%
               </span>
             )}
-            <Link to="/assessments" className="btn-outline text-xs py-2">
-              <Award className="w-4 h-4 text-accent" /> Take Course Assessment
-            </Link>
           </div>
         </div>
 

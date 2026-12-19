@@ -10,13 +10,10 @@ import KnowledgeBank from './pages/KnowledgeBank';
 import MachineDetail from './pages/MachineDetail';
 import LearningAcademy from './pages/LearningAcademy';
 import LiveTrainingLab from './pages/LiveTrainingLab';
-import SmartGlassesLab from './pages/SmartGlassesLab';
 import VideoDataBank from './pages/VideoDataBank';
 import AIAssistant from './pages/AIAssistant';
 import RepairSimulator from './pages/RepairSimulator';
-import Assessments from './pages/Assessments';
 import MyProgress from './pages/MyProgress';
-import Certificates from './pages/Certificates';
 import Settings from './pages/Settings';
 import Analytics from './pages/Analytics';
 import AdminConsole from './pages/AdminConsole';
@@ -54,13 +51,11 @@ export default function App() {
             <Route path="academy" element={<LearningAcademy />} />
             <Route path="academy/:slug" element={<LearningAcademy />} />
             <Route path="live-lab" element={<LiveTrainingLab />} />
-            <Route path="smart-glasses" element={<SmartGlassesLab />} />
+            <Route path="smart-glasses" element={<Navigate to="/live-lab" replace />} />
             <Route path="video-bank" element={<VideoDataBank />} />
             <Route path="ai-assistant" element={<AIAssistant />} />
             <Route path="simulator" element={<RepairSimulator />} />
-            <Route path="assessments" element={<Assessments />} />
             <Route path="progress" element={<MyProgress />} />
-            <Route path="certificates" element={<Certificates />} />
             <Route path="settings" element={<Settings />} />
             <Route
               path="analytics"
